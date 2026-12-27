@@ -528,6 +528,7 @@ export default function SettingsScreen() {
       <SectionHeader title="About" />
       <Card style={styles.card}>
         <Text style={[styles.aboutTitle, { color: colors.accent }]}>LIFE OS v1.0.0</Text>
+        <Text style={[styles.switchSub, { color: colors.textSecondary }]}>Developed by Musa Abdi Tahir</Text>
         <Text style={[styles.switchSub, { color: colors.textSecondary }]}>
           100% offline personal life management system built with Expo, React Native, TypeScript,
           and local SQLite (schema v{CURRENT_SCHEMA_VERSION}). Zero accounts, zero tracking, zero

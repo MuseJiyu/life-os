@@ -17,10 +17,11 @@ interface ModalSheetProps {
   visible: boolean;
   title: string;
   onClose: () => void;
+  dismissible?: boolean;
   children: React.ReactNode;
 }
 
-export function ModalSheet({ visible, title, onClose, children }: ModalSheetProps) {
+export function ModalSheet({ visible, title, onClose, dismissible = true, children }: ModalSheetProps) {
   const { colors } = useTheme();
 
   return (
@@ -28,7 +29,7 @@ export function ModalSheet({ visible, title, onClose, children }: ModalSheetProp
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={dismissible ? onClose : undefined}
       statusBarTranslucent
     >
       <KeyboardAvoidingView
@@ -36,7 +37,7 @@ export function ModalSheet({ visible, title, onClose, children }: ModalSheetProp
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-          <Pressable style={styles.dismissArea} onPress={onClose} />
+          <Pressable style={styles.dismissArea} onPress={dismissible ? onClose : undefined} />
           <View
             style={[
               styles.sheet,
@@ -49,9 +50,11 @@ export function ModalSheet({ visible, title, onClose, children }: ModalSheetProp
             <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
             <View style={[styles.header, { borderBottomColor: colors.border }]}>
               <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} onPress={onClose} hitSlop={10} style={styles.closeBtn}>
-                <Ionicons name="close" size={22} color={colors.textSecondary} />
-              </Pressable>
+              {dismissible ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} onPress={onClose} hitSlop={10} style={styles.closeBtn}>
+                  <Ionicons name="close" size={22} color={colors.textSecondary} />
+                </Pressable>
+              ) : null}
             </View>
             <ScrollView
               contentContainerStyle={styles.content}
