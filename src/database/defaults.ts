@@ -5,6 +5,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultCurrency: 'USD',
   exchangeRateSlshPerUsd: 8500,
   quranDailyGoalPages: 4,
+  quranKhatmahPages: 0,
+  appLockEnabled: false,
   notifications: {
     prayerRemindersEnabled: false,
     quranReminderEnabled: false,

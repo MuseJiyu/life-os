@@ -7,7 +7,7 @@ interface CardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
-  variant?: 'default' | 'alt' | 'accent';
+  variant?: 'default' | 'alt' | 'accent' | 'glass' | 'warm' | 'emerald';
   padded?: boolean;
 }
 
@@ -18,16 +18,39 @@ export function Card({
   variant = 'default',
   padded = true,
 }: CardProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
 
   const backgroundColor =
     variant === 'alt'
       ? colors.surfaceAlt
       : variant === 'accent'
       ? colors.accentSoft
+      : variant === 'glass'
+      ? colors.glass
+      : variant === 'warm'
+      ? isDark
+        ? 'rgba(180, 83, 9, 0.22)'
+        : 'rgba(245, 158, 11, 0.12)'
+      : variant === 'emerald'
+      ? isDark
+        ? 'rgba(6, 78, 59, 0.35)'
+        : 'rgba(16, 185, 129, 0.10)'
       : colors.surface;
 
-  const borderColor = variant === 'accent' ? colors.accent : colors.border;
+  const borderColor =
+    variant === 'accent'
+      ? colors.accent
+      : variant === 'warm'
+      ? isDark
+        ? 'rgba(245, 158, 11, 0.35)'
+        : 'rgba(217, 119, 6, 0.25)'
+      : variant === 'emerald'
+      ? isDark
+        ? 'rgba(16, 185, 129, 0.32)'
+        : 'rgba(5, 150, 105, 0.25)'
+      : variant === 'glass'
+      ? colors.glassBorder
+      : colors.border;
 
   const cardStyle = [
     styles.card,

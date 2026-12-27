@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'life_os.db';
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 /**
  * DDL statements for LIFE OS schema version 1.
@@ -158,12 +158,39 @@ export const SCHEMA_V1_STATEMENTS: string[] = [
   );`,
 ];
 
+export const SCHEMA_V2_STATEMENTS: string[] = [
+  `CREATE TABLE IF NOT EXISTS budgets (
+    id TEXT PRIMARY KEY NOT NULL,
+    currency TEXT NOT NULL CHECK(currency IN ('USD', 'SLSH')),
+    category_id TEXT NOT NULL,
+    month_key TEXT NOT NULL,
+    limit_minor INTEGER NOT NULL CHECK(limit_minor > 0),
+    created_at TEXT NOT NULL,
+    UNIQUE(currency, category_id, month_key),
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+  );`,
+
+  `CREATE TABLE IF NOT EXISTS transaction_templates (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    type TEXT NOT NULL CHECK(type IN ('income', 'expense')),
+    currency TEXT NOT NULL CHECK(currency IN ('USD', 'SLSH')),
+    amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+    category_id TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+  );`,
+];
+
 export const ALL_BACKUP_TABLES = [
   'settings',
   'habits',
   'habit_logs',
   'categories',
   'transactions',
+  'budgets',
+  'transaction_templates',
   'savings_goals',
   'savings_contributions',
   'prayer_logs',

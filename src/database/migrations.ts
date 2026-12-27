@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { CURRENT_SCHEMA_VERSION, SCHEMA_V1_STATEMENTS } from './schema';
+import { SCHEMA_V1_STATEMENTS, SCHEMA_V2_STATEMENTS } from './schema';
 import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS } from './defaults';
 import { nowIso } from '@/utils/dates';
 
@@ -45,13 +45,41 @@ export async function runMigrations(db: SQLiteDatabase): Promise<void> {
         );
       }
 
-      await db.execAsync(`PRAGMA user_version = ${CURRENT_SCHEMA_VERSION};`);
+      await db.execAsync(`PRAGMA user_version = 1;`);
     });
     currentVersion = 1;
   }
 
-  // Future schema migrations (v2, v3, ...) go here sequentially:
-  // if (currentVersion < 2) { ... }
+  if (currentVersion < 2) {
+    await db.withTransactionAsync(async () => {
+      for (const stmt of SCHEMA_V2_STATEMENTS) {
+        await db.execAsync(stmt);
+      }
+
+      const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(journal_entries);');
+      const colNames = new Set(cols.map((c) => c.name));
+      if (!colNames.has('title')) {
+        await db.execAsync(`ALTER TABLE journal_entries ADD COLUMN title TEXT NOT NULL DEFAULT '';`);
+      }
+      if (!colNames.has('tag')) {
+        await db.execAsync(`ALTER TABLE journal_entries ADD COLUMN tag TEXT NOT NULL DEFAULT '';`);
+      }
+
+      const ts = nowIso();
+      await db.runAsync(
+        `INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?);`,
+        ['app_lock_enabled', JSON.stringify(DEFAULT_SETTINGS.appLockEnabled), ts]
+      );
+      await db.runAsync(
+        `INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?);`,
+        ['quran_khatmah_pages', JSON.stringify(DEFAULT_SETTINGS.quranKhatmahPages), ts]
+      );
+
+      await db.execAsync(`PRAGMA user_version = 2;`);
+    });
+    currentVersion = 2;
+  }
+
   void currentVersion;
 }
 

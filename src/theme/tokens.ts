@@ -23,34 +23,144 @@ export interface ColorPalette {
   neutral: string;
   neutralSoft: string;
   tabBar: string;
+  tabBarGlass: string;
+  glass: string;
+  glassBorder: string;
+  glassHighlight: string;
   overlay: string;
   shadow: string;
 }
+
+export type DomainMood =
+  | 'default'
+  | 'dashboard'
+  | 'habits'
+  | 'finance'
+  | 'islamic'
+  | 'tasks'
+  | 'journal'
+  | 'decisions';
+
+export interface DomainAtmosphere {
+  gradientColors: [string, string, string];
+  accent: string;
+  glow: string;
+}
+
+export const DARK_ATMOSPHERE: Record<DomainMood, DomainAtmosphere> = {
+  default: {
+    gradientColors: ['#090D18', '#050914', '#050914'],
+    accent: '#00BFFF',
+    glow: 'rgba(0, 191, 255, 0.14)',
+  },
+  dashboard: {
+    gradientColors: ['#0B1528', '#070D1B', '#180D16'],
+    accent: '#00BFFF',
+    glow: 'rgba(0, 191, 255, 0.16)',
+  },
+  habits: {
+    gradientColors: ['#071630', '#060D1D', '#050914'],
+    accent: '#00D4FF',
+    glow: 'rgba(0, 212, 255, 0.18)',
+  },
+  finance: {
+    gradientColors: ['#072017', '#06140F', '#050914'],
+    accent: '#10B981',
+    glow: 'rgba(16, 185, 129, 0.18)',
+  },
+  islamic: {
+    gradientColors: ['#061C1B', '#061215', '#050914'],
+    accent: '#2DD4BF',
+    glow: 'rgba(45, 212, 191, 0.16)',
+  },
+  tasks: {
+    gradientColors: ['#0D1429', '#070B18', '#050914'],
+    accent: '#38BDF8',
+    glow: 'rgba(56, 189, 248, 0.16)',
+  },
+  journal: {
+    gradientColors: ['#21130B', '#130D0D', '#060913'],
+    accent: '#F59E0B',
+    glow: 'rgba(245, 158, 11, 0.18)',
+  },
+  decisions: {
+    gradientColors: ['#141229', '#0A0D1C', '#050914'],
+    accent: '#818CF8',
+    glow: 'rgba(129, 140, 248, 0.16)',
+  },
+};
+
+export const LIGHT_ATMOSPHERE: Record<DomainMood, DomainAtmosphere> = {
+  default: {
+    gradientColors: ['#EDF4FC', '#F4F7FB', '#F4F7FB'],
+    accent: '#0095D9',
+    glow: 'rgba(0, 149, 217, 0.10)',
+  },
+  dashboard: {
+    gradientColors: ['#E6F2FC', '#F4F7FB', '#FDF2EC'],
+    accent: '#0095D9',
+    glow: 'rgba(0, 149, 217, 0.12)',
+  },
+  habits: {
+    gradientColors: ['#E4F3FF', '#F2F7FC', '#F4F7FB'],
+    accent: '#0284C7',
+    glow: 'rgba(2, 132, 199, 0.12)',
+  },
+  finance: {
+    gradientColors: ['#E6F7F0', '#F2FAF6', '#F4F7FB'],
+    accent: '#059669',
+    glow: 'rgba(5, 150, 105, 0.12)',
+  },
+  islamic: {
+    gradientColors: ['#E5F7F5', '#F2FAF9', '#F4F7FB'],
+    accent: '#0D9488',
+    glow: 'rgba(13, 148, 136, 0.12)',
+  },
+  tasks: {
+    gradientColors: ['#EBF3FE', '#F4F7FB', '#F4F7FB'],
+    accent: '#0284C7',
+    glow: 'rgba(2, 132, 199, 0.12)',
+  },
+  journal: {
+    gradientColors: ['#FDF3E7', '#FAF6F0', '#F4F7FB'],
+    accent: '#D97706',
+    glow: 'rgba(217, 119, 6, 0.12)',
+  },
+  decisions: {
+    gradientColors: ['#EEF0FD', '#F5F6FC', '#F4F7FB'],
+    accent: '#4F46E5',
+    glow: 'rgba(79, 70, 229, 0.12)',
+  },
+};
 
 export const DARK_PALETTE: ColorPalette = {
   mode: 'dark',
   background: '#050914',
   backgroundElevated: '#0B1221',
-  surface: '#0F172A',
-  surfaceAlt: '#162036',
-  border: '#1E2A44',
-  borderStrong: '#2B3B5E',
+  surface: 'rgba(15, 23, 42, 0.78)',
+  surfaceAlt: 'rgba(22, 32, 54, 0.85)',
+  border: 'rgba(148, 163, 184, 0.14)',
+  borderStrong: 'rgba(148, 163, 184, 0.26)',
   text: '#F8FAFC',
   textSecondary: '#B6C2D4',
   textMuted: '#7A89A3',
   accent: '#00BFFF',
-  accentSoft: 'rgba(0, 191, 255, 0.14)',
+  accentSoft: 'rgba(0, 191, 255, 0.15)',
   accentText: '#03131F',
   success: '#22C55E',
-  successSoft: 'rgba(34, 197, 94, 0.14)',
+  successSoft: 'rgba(34, 197, 94, 0.15)',
   warning: '#F59E0B',
-  warningSoft: 'rgba(245, 158, 11, 0.14)',
+  warningSoft: 'rgba(245, 158, 11, 0.15)',
   danger: '#EF4444',
-  dangerSoft: 'rgba(239, 68, 68, 0.14)',
+  dangerSoft: 'rgba(239, 68, 68, 0.15)',
   neutral: '#64748B',
-  neutralSoft: 'rgba(100, 116, 139, 0.16)',
+  neutralSoft: 'rgba(100, 116, 139, 0.18)',
   tabBar: '#070D1B',
-  overlay: 'rgba(2, 6, 15, 0.72)',
+  tabBarGlass: 'rgba(11, 18, 34, 0.94)',
+  glass: 'rgba(15, 23, 42, 0.68)',
+  glassBorder: 'rgba(255, 255, 255, 0.10)',
+  glassHighlight: 'rgba(255, 255, 255, 0.06)',
+  overlay: 'rgba(2, 6, 15, 0.75)',
   shadow: 'rgba(0, 0, 0, 0.45)',
 };
 
@@ -58,10 +168,10 @@ export const LIGHT_PALETTE: ColorPalette = {
   mode: 'light',
   background: '#F4F7FB',
   backgroundElevated: '#FFFFFF',
-  surface: '#FFFFFF',
-  surfaceAlt: '#ECF1F8',
-  border: '#DCE4F0',
-  borderStrong: '#C1CDE0',
+  surface: 'rgba(255, 255, 255, 0.88)',
+  surfaceAlt: 'rgba(236, 241, 248, 0.92)',
+  border: 'rgba(15, 23, 42, 0.08)',
+  borderStrong: 'rgba(15, 23, 42, 0.16)',
   text: '#0B1324',
   textSecondary: '#475569',
   textMuted: '#6D7C93',
@@ -77,6 +187,10 @@ export const LIGHT_PALETTE: ColorPalette = {
   neutral: '#64748B',
   neutralSoft: 'rgba(100, 116, 139, 0.12)',
   tabBar: '#FFFFFF',
+  tabBarGlass: 'rgba(255, 255, 255, 0.95)',
+  glass: 'rgba(255, 255, 255, 0.82)',
+  glassBorder: 'rgba(15, 23, 42, 0.09)',
+  glassHighlight: 'rgba(255, 255, 255, 0.70)',
   overlay: 'rgba(15, 23, 42, 0.48)',
   shadow: 'rgba(15, 23, 42, 0.08)',
 };

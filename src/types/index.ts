@@ -32,6 +32,8 @@ export interface AppSettings {
   defaultCurrency: CurrencyCode;
   exchangeRateSlshPerUsd: number; // Manual rate: Sl.Sh per 1 USD
   quranDailyGoalPages: number;
+  quranKhatmahPages: number;
+  appLockEnabled: boolean;
   notifications: NotificationSettings;
 }
 
@@ -103,6 +105,29 @@ export interface SavingsContribution {
   createdAt: string;
 }
 
+export interface Budget {
+  id: string;
+  currency: CurrencyCode;
+  categoryId: string;
+  categoryName?: string;
+  categoryColor?: string;
+  monthKey: string; // YYYY-MM
+  limitMinor: number;
+  createdAt: string;
+}
+
+export interface TransactionTemplate {
+  id: string;
+  title: string;
+  type: TransactionType;
+  currency: CurrencyCode;
+  amountMinor: number;
+  categoryId: string | null;
+  categoryName?: string | null;
+  note: string;
+  createdAt: string;
+}
+
 export interface CurrencySummary {
   currency: CurrencyCode;
   totalIncomeMinor: number;
@@ -168,6 +193,8 @@ export interface Decision {
 export interface JournalEntry {
   id: string;
   date: string; // YYYY-MM-DD UNIQUE
+  title: string;
+  tag: string;
   accomplished: string;
   failedToAccomplish: string;
   mistakes: string;
@@ -187,6 +214,8 @@ export interface BackupPayload {
     habit_logs: Array<Record<string, unknown>>;
     categories: Array<Record<string, unknown>>;
     transactions: Array<Record<string, unknown>>;
+    budgets: Array<Record<string, unknown>>;
+    transaction_templates: Array<Record<string, unknown>>;
     savings_goals: Array<Record<string, unknown>>;
     savings_contributions: Array<Record<string, unknown>>;
     prayer_logs: Array<Record<string, unknown>>;

@@ -35,6 +35,14 @@ export async function loadSettings(): Promise<AppSettings> {
     map.get('quran_daily_goal_pages'),
     DEFAULT_SETTINGS.quranDailyGoalPages
   );
+  const quranKhatmahRaw = safeParse<number>(
+    map.get('quran_khatmah_pages'),
+    DEFAULT_SETTINGS.quranKhatmahPages
+  );
+  const appLockRaw = safeParse<boolean>(
+    map.get('app_lock_enabled'),
+    DEFAULT_SETTINGS.appLockEnabled
+  );
   const notificationsRaw = safeParse<Partial<NotificationSettings>>(
     map.get('notifications'),
     DEFAULT_SETTINGS.notifications
@@ -51,6 +59,11 @@ export async function loadSettings(): Promise<AppSettings> {
       typeof quranGoalRaw === 'number' && Number.isFinite(quranGoalRaw) && quranGoalRaw > 0
         ? Math.round(quranGoalRaw)
         : DEFAULT_SETTINGS.quranDailyGoalPages,
+    quranKhatmahPages:
+      typeof quranKhatmahRaw === 'number' && Number.isFinite(quranKhatmahRaw) && quranKhatmahRaw >= 0
+        ? Math.min(604, Math.round(quranKhatmahRaw))
+        : DEFAULT_SETTINGS.quranKhatmahPages,
+    appLockEnabled: Boolean(appLockRaw),
     notifications: {
       ...DEFAULT_SETTINGS.notifications,
       ...notificationsRaw,
@@ -78,5 +91,9 @@ export const saveExchangeRate = (slshPerUsd: number) =>
   setSetting('exchange_rate_slsh_per_usd', slshPerUsd);
 export const saveQuranDailyGoal = (pages: number) =>
   setSetting('quran_daily_goal_pages', Math.max(1, Math.round(pages)));
+export const saveQuranKhatmahPages = (pages: number) =>
+  setSetting('quran_khatmah_pages', Math.max(0, Math.min(604, Math.round(pages))));
+export const saveAppLockEnabled = (enabled: boolean) =>
+  setSetting('app_lock_enabled', enabled);
 export const saveNotificationSettings = (notifications: NotificationSettings) =>
   setSetting('notifications', notifications);

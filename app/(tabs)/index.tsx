@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
@@ -156,10 +156,17 @@ export default function DashboardScreen() {
     <Screen onRefresh={() => void handleRefresh()} refreshing={refreshing}>
       {/* Header */}
       <View style={styles.headerRow}>
-        <View style={styles.headerText}>
-          <Text style={[styles.brandKicker, { color: colors.accent }]}>LIFE OS</Text>
-          <Text style={[styles.greeting, { color: colors.text }]}>{greeting}</Text>
-          <Text style={[styles.date, { color: colors.textMuted }]}>{formatLongDate(today)}</Text>
+        <View style={styles.headerLeft}>
+          <Image
+            source={require('../../assets/images/life-os-emblem.png')}
+            style={styles.headerEmblem}
+            resizeMode="contain"
+          />
+          <View style={styles.headerText}>
+            <Text style={[styles.brandKicker, { color: colors.accent }]}>LIFE OS</Text>
+            <Text style={[styles.greeting, { color: colors.text }]}>{greeting}</Text>
+            <Text style={[styles.date, { color: colors.textMuted }]}>{formatLongDate(today)}</Text>
+          </View>
         </View>
         <Pressable
           onPress={() => router.push('/settings')}
@@ -368,6 +375,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: spacing.xs,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    flex: 1,
+  },
+  headerEmblem: {
+    width: 44,
+    height: 44,
   },
   headerText: {
     gap: 2,

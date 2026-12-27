@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -74,6 +74,11 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <View style={styles.splash}>
           <StatusBar style="light" />
+          <Image
+            source={require('../assets/images/life-os-emblem.png')}
+            style={styles.splashLogo}
+            resizeMode="contain"
+          />
           <Text style={styles.brand}>LIFE OS</Text>
           <Text style={styles.tagline}>Personal Operating System</Text>
           {bootError ? (
@@ -109,6 +114,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
     gap: 8,
+  },
+  splashLogo: {
+    width: 96,
+    height: 96,
+    marginBottom: 8,
   },
   brand: {
     color: DARK_PALETTE.accent,

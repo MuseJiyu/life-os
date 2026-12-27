@@ -8,9 +8,10 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeContext';
-import { spacing } from '@/theme/tokens';
+import { DARK_ATMOSPHERE, DomainMood, LIGHT_ATMOSPHERE, spacing } from '@/theme/tokens';
 
 interface ScreenProps {
   children: React.ReactNode;
@@ -20,6 +21,7 @@ interface ScreenProps {
   onRefresh?: () => void;
   refreshing?: boolean;
   keyboardAvoiding?: boolean;
+  mood?: DomainMood;
 }
 
 export function Screen({
@@ -30,8 +32,10 @@ export function Screen({
   onRefresh,
   refreshing = false,
   keyboardAvoiding = false,
+  mood = 'default',
 }: ScreenProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const atmosphere = isDark ? DARK_ATMOSPHERE[mood] : LIGHT_ATMOSPHERE[mood];
 
   const inner = scroll ? (
     <ScrollView
@@ -44,8 +48,8 @@ export function Screen({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.accent}
-            colors={[colors.accent]}
+            tintColor={atmosphere.accent}
+            colors={[atmosphere.accent]}
           />
         ) : undefined
       }
@@ -57,21 +61,25 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView
-      edges={edges}
+    <LinearGradient
+      colors={atmosphere.gradientColors}
+      start={{ x: 0.1, y: 0 }}
+      end={{ x: 0.9, y: 1 }}
       style={[styles.safe, { backgroundColor: colors.background }]}
     >
-      {keyboardAvoiding ? (
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          {inner}
-        </KeyboardAvoidingView>
-      ) : (
-        inner
-      )}
-    </SafeAreaView>
+      <SafeAreaView edges={edges} style={styles.flex}>
+        {keyboardAvoiding ? (
+          <KeyboardAvoidingView
+            style={styles.flex}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            {inner}
+          </KeyboardAvoidingView>
+        ) : (
+          inner
+        )}
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
 
@@ -85,7 +93,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    paddingBottom: spacing.xxxl + 24,
+    paddingBottom: spacing.xxxl + 86,
     gap: spacing.md,
   },
   padded: {

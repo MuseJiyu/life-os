@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform, StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +8,7 @@ import { useTheme } from '@/theme/ThemeContext';
 export default function TabsLayout() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(insets.bottom, 8);
+  const bottomOffset = Math.max(insets.bottom, 12);
 
   return (
     <Tabs
@@ -16,17 +17,34 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
-          backgroundColor: colors.tabBar,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: 58 + bottomPad,
+          position: 'absolute',
+          left: 14,
+          right: 14,
+          bottom: bottomOffset,
+          height: 62,
           paddingTop: 6,
-          paddingBottom: bottomPad,
+          paddingBottom: 8,
+          borderRadius: 26,
+          backgroundColor: colors.tabBarGlass,
+          borderTopWidth: 1,
+          borderWidth: 1,
+          borderColor: colors.glassBorder,
+          borderTopColor: colors.glassBorder,
+          elevation: 12,
+          ...Platform.select({
+            ios: {
+              shadowColor: '#000',
+              shadowOpacity: 0.35,
+              shadowRadius: 16,
+              shadowOffset: { width: 0, height: 8 },
+            },
+          }),
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10.5,
           fontWeight: '600',
         },
+        tabBarItemStyle: styles.tabItem,
         sceneStyle: {
           backgroundColor: colors.background,
         },
@@ -39,7 +57,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons
               name={focused ? 'grid' : 'grid-outline'}
-              size={size - 2}
+              size={size - 3}
               color={typeof color === 'string' ? color : colors.accent}
             />
           ),
@@ -52,7 +70,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons
               name={focused ? 'flame' : 'flame-outline'}
-              size={size - 1}
+              size={size - 2}
               color={typeof color === 'string' ? color : colors.accent}
             />
           ),
@@ -65,7 +83,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons
               name={focused ? 'wallet' : 'wallet-outline'}
-              size={size - 1}
+              size={size - 2}
               color={typeof color === 'string' ? color : colors.accent}
             />
           ),
@@ -78,7 +96,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons
               name={focused ? 'moon' : 'moon-outline'}
-              size={size - 2}
+              size={size - 3}
               color={typeof color === 'string' ? color : colors.accent}
             />
           ),
@@ -91,7 +109,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons
               name={focused ? 'checkbox' : 'checkbox-outline'}
-              size={size - 1}
+              size={size - 2}
               color={typeof color === 'string' ? color : colors.accent}
             />
           ),
@@ -100,3 +118,9 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  tabItem: {
+    borderRadius: 18,
+  },
+});
