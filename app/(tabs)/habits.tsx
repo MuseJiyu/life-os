@@ -187,7 +187,7 @@ export default function HabitsScreen() {
   };
 
   return (
-    <Screen onRefresh={() => void handleRefresh()} refreshing={refreshing}>
+    <Screen mood="habits" onRefresh={() => void handleRefresh()} refreshing={refreshing}>
       <View style={styles.headerRow}>
         <View>
           <Text style={[styles.title, { color: colors.text }]}>Habits</Text>

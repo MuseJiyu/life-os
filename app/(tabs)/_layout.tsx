@@ -4,11 +4,17 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeContext';
+import { DARK_ATMOSPHERE, DomainMood, LIGHT_ATMOSPHERE } from '@/theme/tokens';
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const bottomOffset = Math.max(insets.bottom, 12);
+  const atmosphere = isDark ? DARK_ATMOSPHERE : LIGHT_ATMOSPHERE;
+  const domainTab = (mood: DomainMood) => ({
+    tabBarActiveTintColor: atmosphere[mood].accent,
+    tabBarActiveBackgroundColor: atmosphere[mood].glow,
+  });
 
   return (
     <Tabs
@@ -29,7 +35,7 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           borderWidth: 1,
           borderColor: colors.glassBorder,
-          borderTopColor: colors.glassBorder,
+          borderTopColor: isDark ? 'rgba(255, 255, 255, 0.18)' : colors.glassBorder,
           elevation: 12,
           ...Platform.select({
             ios: {
@@ -121,6 +127,8 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabItem: {
-    borderRadius: 18,
+    borderRadius: 20,
+    marginHorizontal: 2,
+    marginVertical: 2,
   },
 });

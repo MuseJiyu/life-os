@@ -228,7 +228,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen keyboardAvoiding>
+    <Screen keyboardAvoiding mood="default">
       <SubScreenHeader
         title="Settings"
         subtitle="Preferences, safety & offline exports"

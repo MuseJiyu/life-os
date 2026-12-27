@@ -105,7 +105,7 @@ export default function JournalEditorScreen() {
   };
 
   return (
-    <Screen keyboardAvoiding>
+    <Screen keyboardAvoiding mood="journal">
       <SubScreenHeader
         title="Daily Reflection"
         subtitle={formatDisplayDate(dateKey)}

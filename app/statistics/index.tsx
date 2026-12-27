@@ -59,7 +59,7 @@ export default function StatisticsScreen() {
   };
 
   return (
-    <Screen onRefresh={() => void handleRefresh()} refreshing={refreshing}>
+    <Screen mood="dashboard" onRefresh={() => void handleRefresh()} refreshing={refreshing}>
       <SubScreenHeader
         title="Statistics"
         subtitle="Honest progress from recorded data"
