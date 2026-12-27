@@ -94,6 +94,8 @@ export async function reseedDefaultsOnly(db: SQLiteDatabase): Promise<void> {
     ['exchange_rate_slsh_per_usd', JSON.stringify(DEFAULT_SETTINGS.exchangeRateSlshPerUsd)],
     ['quran_daily_goal_pages', JSON.stringify(DEFAULT_SETTINGS.quranDailyGoalPages)],
     ['notifications', JSON.stringify(DEFAULT_SETTINGS.notifications)],
+    ['quran_khatmah_pages', JSON.stringify(DEFAULT_SETTINGS.quranKhatmahPages)],
+    ['app_lock_enabled', JSON.stringify(DEFAULT_SETTINGS.appLockEnabled)],
   ];
 
   for (const [key, value] of defaultPairs) {

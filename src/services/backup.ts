@@ -4,6 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { getDatabase } from '@/database/client';
 import { ALL_BACKUP_TABLES, CURRENT_SCHEMA_VERSION } from '@/database/schema';
 import { reseedDefaultsOnly } from '@/database/migrations';
+import { isTableOptionalForVersion, valueForColumn } from '@/database/backupCompat';
 import { BackupPayload } from '@/types';
 import { todayKey } from '@/utils/dates';
 
@@ -186,12 +187,18 @@ function validateBackupPayload(raw: unknown): BackupPayload {
   if (!obj.tables || typeof obj.tables !== 'object') {
     throw new Error('Backup file is missing table data.');
   }
+  const tables = { ...obj.tables } as Record<string, unknown>;
   for (const table of ALL_BACKUP_TABLES) {
-    if (!Array.isArray(obj.tables[table])) {
+    if (!Array.isArray(tables[table])) {
+      // Backups from older app versions legitimately lack newer tables.
+      if (isTableOptionalForVersion(table, obj.schemaVersion)) {
+        tables[table] = [];
+        continue;
+      }
       throw new Error(`Backup file is missing table "${table}".`);
     }
   }
-  return obj as BackupPayload;
+  return { ...obj, tables } as BackupPayload;
 }
 
 export async function pickAndValidateBackup(): Promise<
@@ -239,10 +246,7 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       const sql = `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${placeholders});`;
 
       for (const row of rows) {
-        const values = cols.map((col) => {
-          const v = row[col];
-          return v === undefined ? null : (v as string | number | null);
-        });
+        const values = cols.map((col) => valueForColumn(table, col, row));
         await db.runAsync(sql, values);
       }
     }
