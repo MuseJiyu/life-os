@@ -264,7 +264,7 @@ export default function FinanceScreen() {
   };
 
   return (
-    <Screen onRefresh={() => void handleRefresh()} refreshing={refreshing}>
+    <Screen mood="finance" onRefresh={() => void handleRefresh()} refreshing={refreshing}>
       <View style={styles.headerRow}>
         <View>
           <Text style={[styles.title, { color: colors.text }]}>Money</Text>

@@ -47,7 +47,7 @@ export default function DecisionsListScreen() {
   };
 
   return (
-    <Screen onRefresh={() => void handleRefresh()} refreshing={refreshing}>
+    <Screen mood="decisions" onRefresh={() => void handleRefresh()} refreshing={refreshing}>
       <SubScreenHeader
         title="Decision Journal"
         subtitle="Think clearly, review outcomes"

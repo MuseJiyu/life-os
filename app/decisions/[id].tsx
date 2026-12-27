@@ -114,7 +114,7 @@ export default function DecisionDetailScreen() {
   };
 
   return (
-    <Screen keyboardAvoiding>
+    <Screen keyboardAvoiding mood="decisions">
       <SubScreenHeader
         title="Review Decision"
         subtitle={decision.decidedAt}

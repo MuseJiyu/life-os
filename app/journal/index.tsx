@@ -37,7 +37,7 @@ export default function JournalListScreen() {
   };
 
   return (
-    <Screen onRefresh={() => void handleRefresh()} refreshing={refreshing}>
+    <Screen mood="journal" onRefresh={() => void handleRefresh()} refreshing={refreshing}>
       <SubScreenHeader
         title="Daily Journal"
         subtitle="Evening reflection & growth"

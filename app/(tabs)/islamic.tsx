@@ -205,7 +205,7 @@ export default function IslamicScreen() {
   };
 
   return (
-    <Screen onRefresh={() => void handleRefresh()} refreshing={refreshing}>
+    <Screen mood="islamic" onRefresh={() => void handleRefresh()} refreshing={refreshing}>
       <View style={styles.headerRow}>
         <View>
           <Text style={[styles.title, { color: colors.text }]}>Islamic Companion</Text>

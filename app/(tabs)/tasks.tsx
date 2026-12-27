@@ -153,7 +153,7 @@ export default function TasksScreen() {
     p === 'high' ? 'danger' : p === 'medium' ? 'warning' : 'neutral';
 
   return (
-    <Screen onRefresh={() => void handleRefresh()} refreshing={refreshing}>
+    <Screen mood="tasks" onRefresh={() => void handleRefresh()} refreshing={refreshing}>
       <View style={styles.headerRow}>
         <View>
           <Text style={[styles.title, { color: colors.text }]}>Tasks</Text>

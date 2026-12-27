@@ -64,7 +64,7 @@ export default function NewDecisionScreen() {
   };
 
   return (
-    <Screen keyboardAvoiding>
+    <Screen keyboardAvoiding mood="decisions">
       <SubScreenHeader
         title="New Decision"
         subtitle="Capture your thinking honestly"

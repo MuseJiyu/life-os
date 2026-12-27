@@ -153,7 +153,7 @@ export default function DashboardScreen() {
   ];
 
   return (
-    <Screen onRefresh={() => void handleRefresh()} refreshing={refreshing}>
+    <Screen mood="dashboard" onRefresh={() => void handleRefresh()} refreshing={refreshing}>
       {/* Header */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
