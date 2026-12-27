@@ -6,6 +6,8 @@ import { generateId } from '@/utils/validation';
 interface JournalRow {
   id: string;
   date: string;
+  title: string;
+  tag: string;
   accomplished: string;
   failed_to_accomplish: string;
   mistakes: string;
@@ -19,6 +21,8 @@ function mapJournal(row: JournalRow): JournalEntry {
   return {
     id: row.id,
     date: row.date,
+    title: row.title,
+    tag: row.tag,
     accomplished: row.accomplished,
     failedToAccomplish: row.failed_to_accomplish,
     mistakes: row.mistakes,
@@ -37,13 +41,15 @@ export async function listJournalEntries(searchQuery?: string): Promise<JournalE
     const rows = await db.getAllAsync<JournalRow>(
       `SELECT * FROM journal_entries
        WHERE date LIKE ?
+          OR title LIKE ?
+          OR tag LIKE ?
           OR accomplished LIKE ?
           OR failed_to_accomplish LIKE ?
           OR mistakes LIKE ?
           OR learned LIKE ?
           OR improve_tomorrow LIKE ?
        ORDER BY date DESC;`,
-      [like, like, like, like, like, like]
+      [like, like, like, like, like, like, like, like]
     );
     return rows.map(mapJournal);
   }
@@ -65,6 +71,8 @@ export async function getJournalByDate(date: string): Promise<JournalEntry | nul
 
 export async function upsertJournalEntry(input: {
   date: string;
+  title: string;
+  tag: string;
   accomplished: string;
   failedToAccomplish: string;
   mistakes: string;
@@ -78,9 +86,11 @@ export async function upsertJournalEntry(input: {
   if (existing) {
     await db.runAsync(
       `UPDATE journal_entries
-       SET accomplished = ?, failed_to_accomplish = ?, mistakes = ?, learned = ?, improve_tomorrow = ?, updated_at = ?
+       SET title = ?, tag = ?, accomplished = ?, failed_to_accomplish = ?, mistakes = ?, learned = ?, improve_tomorrow = ?, updated_at = ?
        WHERE date = ?;`,
       [
+        input.title.trim(),
+        input.tag.trim(),
         input.accomplished.trim(),
         input.failedToAccomplish.trim(),
         input.mistakes.trim(),
@@ -92,6 +102,8 @@ export async function upsertJournalEntry(input: {
     );
     return {
       ...existing,
+      title: input.title.trim(),
+      tag: input.tag.trim(),
       accomplished: input.accomplished.trim(),
       failedToAccomplish: input.failedToAccomplish.trim(),
       mistakes: input.mistakes.trim(),
@@ -103,11 +115,13 @@ export async function upsertJournalEntry(input: {
 
   const id = generateId('jrn');
   await db.runAsync(
-    `INSERT INTO journal_entries (id, date, accomplished, failed_to_accomplish, mistakes, learned, improve_tomorrow, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+    `INSERT INTO journal_entries (id, date, title, tag, accomplished, failed_to_accomplish, mistakes, learned, improve_tomorrow, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
     [
       id,
       input.date,
+      input.title.trim(),
+      input.tag.trim(),
       input.accomplished.trim(),
       input.failedToAccomplish.trim(),
       input.mistakes.trim(),
@@ -121,6 +135,8 @@ export async function upsertJournalEntry(input: {
   return {
     id,
     date: input.date,
+    title: input.title.trim(),
+    tag: input.tag.trim(),
     accomplished: input.accomplished.trim(),
     failedToAccomplish: input.failedToAccomplish.trim(),
     mistakes: input.mistakes.trim(),

@@ -14,6 +14,8 @@ interface JournalState {
   setSearchQuery: (query: string) => Promise<void>;
   saveEntry: (input: {
     date: string;
+    title: string;
+    tag: string;
     accomplished: string;
     failedToAccomplish: string;
     mistakes: string;

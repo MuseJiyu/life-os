@@ -20,6 +20,8 @@ export default function JournalEditorScreen() {
 
   const dateKey = date && isValidDateKey(date) ? date : todayKey();
 
+  const [title, setTitle] = useState('');
+  const [tag, setTag] = useState('');
   const [accomplished, setAccomplished] = useState('');
   const [failedToAccomplish, setFailedToAccomplish] = useState('');
   const [mistakes, setMistakes] = useState('');
@@ -32,6 +34,8 @@ export default function JournalEditorScreen() {
     void (async () => {
       const entry = await getJournalByDate(dateKey);
       if (entry) {
+        setTitle(entry.title);
+        setTag(entry.tag);
         setAccomplished(entry.accomplished);
         setFailedToAccomplish(entry.failedToAccomplish);
         setMistakes(entry.mistakes);
@@ -39,6 +43,8 @@ export default function JournalEditorScreen() {
         setImproveTomorrow(entry.improveTomorrow);
         setExists(true);
       } else {
+        setTitle('');
+        setTag('');
         setAccomplished('');
         setFailedToAccomplish('');
         setMistakes('');
@@ -51,6 +57,8 @@ export default function JournalEditorScreen() {
 
   const handleSave = async () => {
     const anyText = [
+      title,
+      tag,
       accomplished,
       failedToAccomplish,
       mistakes,
@@ -65,6 +73,8 @@ export default function JournalEditorScreen() {
 
     await saveEntry({
       date: dateKey,
+      title,
+      tag,
       accomplished,
       failedToAccomplish,
       mistakes,
@@ -104,6 +114,18 @@ export default function JournalEditorScreen() {
         onRightPress={exists ? confirmDelete : undefined}
       />
 
+      <Input
+        label="Title"
+        placeholder="A short name for today"
+        value={title}
+        onChangeText={setTitle}
+      />
+      <Input
+        label="Tag"
+        placeholder="e.g. work, family, health"
+        value={tag}
+        onChangeText={setTag}
+      />
       <Input
         label="1. What did I accomplish today?"
         placeholder="Be honest and specific about your wins"

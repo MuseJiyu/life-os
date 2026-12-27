@@ -32,7 +32,7 @@ No login, no backend, no cloud sync. Every record stays strictly on your device.
 ## Running in Development (Expo Go)
 
 ```bash
-cd /home/muusecabdidahir/.gemini/antigravity/scratch/life-os
+npm install
 npx expo start
 ```
 

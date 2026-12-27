@@ -91,6 +91,12 @@ export default function JournalListScreen() {
                 {formatDisplayDate(entry.date)}
               </Text>
             </View>
+            {entry.title ? (
+              <Text style={[styles.preview, { color: colors.text }]} numberOfLines={1}>
+                {entry.title}
+                {entry.tag ? `  #${entry.tag}` : ''}
+              </Text>
+            ) : null}
             {entry.accomplished ? (
               <Text style={[styles.preview, { color: colors.text }]} numberOfLines={2}>
                 Accomplished: {entry.accomplished}
@@ -101,7 +107,7 @@ export default function JournalListScreen() {
                 Learned: {entry.learned}
               </Text>
             ) : null}
-            {!entry.accomplished && !entry.learned ? (
+            {!entry.title && !entry.accomplished && !entry.learned ? (
               <Text style={[styles.preview, { color: colors.textMuted }]} numberOfLines={2}>
                 {entry.improveTomorrow || entry.mistakes || entry.failedToAccomplish || 'Tap to view'}
               </Text>
