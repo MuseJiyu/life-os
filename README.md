@@ -1,56 +1,86 @@
-# Welcome to your Expo app 👋
+# LIFE OS — Personal Life Management System
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A 100% offline, privacy-first Android application built with **Expo (SDK 58)**, **React Native**, **TypeScript**, **Expo Router**, **Zustand**, and local **SQLite (`expo-sqlite`)**.
 
-## Get started
+No login, no backend, no cloud sync. Every record stays strictly on your device.
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## Features & Modules
 
-2. Start the app
+- **Home Dashboard:** Time-of-day greeting, daily rotating motivational message, honest daily progress ring, Today’s Top 3 Tasks, Habits & Islamic summaries, separated USD & Sl.Sh financial balances, and quick access to all modules.
+- **Discipline & Habit Tracker:** Full CRUD for custom habits (daily/weekly/monthly), explicit `Completed` / `Missed` / `Unrecorded` tracking, streaks, completion rates, and calendar heatmap. Starts completely empty (optional one-tap starter habit template button in the empty state).
+- **Money Manager (USD & Sl.Sh):** Strictly separated ledgers for **USD ($)** (stored as integer cents) and **Somaliland Shilling (Sl.Sh)** (stored as whole shillings). Manual exchange rate configuration with an opt-in labeled estimate toggle — balances are never silently mixed. Full CRUD for transactions, custom categories, category spending bars, and savings goals with contribution logging.
+- **Islamic Companion:** Respectful five daily prayers checklist (`Fajr`, `Dhuhr`, `Asr`, `Maghrib`, `Isha`) with `Prayed` / `Missed` / `Unrecorded` states, daily Quran reading goal, session logger (CRUD), and weekly progress chart.
+- **Task Manager:** Full CRUD with descriptions, `Low`/`Medium`/`High` priorities, due dates, overdue indicators, filters, and pinned **Top 3 Daily Priorities**.
+- **Decision Journal:** Full 9-field decision record, open vs. reviewed filter, search, and outcome review flow.
+- **Daily Journal & Reflection:** Calendar-based 5-prompt evening reflection editor with full-text search, edit, and delete.
+- **Statistics & Progress:** Weekly (7-day) and monthly (30-day) performance views across all modules, explicitly separating unrecorded activity from missed activity.
+- **Settings & Data Safety:** Dark (default) / Light theme toggle, default currency, manual exchange rate config, offline local notification reminders (`expo-notifications`), full JSON Backup & Restore, Transactions CSV export, Journal Markdown export, two-step data wipe, and About screen.
 
-   ```bash
-   npx expo start
-   ```
+---
 
-In the output, you'll find options to open the app in a
+## Database & Data Safety
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- Engine: `expo-sqlite` (`life_os.db`) with `PRAGMA foreign_keys = ON` and `WAL` mode.
+- Schema versioning via `PRAGMA user_version` (`CURRENT_SCHEMA_VERSION = 1`).
+- Unrecorded days are never stored or treated as failures.
+- Backup restore runs inside an atomic SQLite transaction after validating the JSON schema.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
-
-When you're ready, run:
+## Running in Development (Expo Go)
 
 ```bash
-npm run reset-project
+cd /home/muusecabdidahir/.gemini/antigravity/scratch/life-os
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+1. Install **Expo Go** from the Google Play Store on your Samsung phone.
+2. Scan the QR code shown in the terminal with Expo Go (same Wi-Fi network), or run `npx expo start --tunnel` if your phone is on a different network.
 
-### Other setup steps
+*(Note: For full background/scheduled notification testing on Android, a development build or preview APK is recommended.)*
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+---
 
-## Learn more
+## Building an Installable Android APK (EAS Build)
 
-To learn more about developing your project with Expo, look at the following resources:
+`eas.json` is pre-configured with a `preview` profile that outputs a direct, installable **`.apk`**.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. Log in to your Expo account (create a free one at [expo.dev](https://expo.dev) if needed):
+   ```bash
+   npx eas-cli login
+   ```
+2. Initialize/link your EAS project (first time only):
+   ```bash
+   npx eas-cli init
+   ```
+3. Build the Android APK:
+   ```bash
+   npx eas-cli build -p android --profile preview
+   ```
+4. When the cloud build finishes, EAS prints a download URL and QR code for `LIFE OS.apk`.
 
-## Join the community
+---
 
-Join our community of developers creating universal apps.
+## Installing the APK on a Samsung Android Phone
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### Option A — Direct download
+1. Open the EAS build download link/QR code on your Samsung phone and download the `.apk`.
+2. Tap the downloaded file in **My Files → Downloads**.
+3. If prompted *"For your security, your phone isn't allowed to install unknown apps from this source"*, tap **Settings** → toggle **Allow from this source** on for your browser or My Files.
+4. Tap **Install**, then open **LIFE OS**.
+
+### Option B — USB via `adb`
+1. Enable **Developer options → USB debugging** on your Samsung phone and connect it via USB.
+2. Run:
+   ```bash
+   adb install -r path/to/life-os.apk
+   ```
+
+### Rebuilding the APK after changes
+Bump `version` in `app.json` (optional) and re-run:
+```bash
+npx eas-cli build -p android --profile preview
+```
+Install the new APK over the existing one—Android preserves your local SQLite database across same-package upgrades (`com.lifeos.personal`). Always export a JSON backup from **Settings** before major upgrades.
