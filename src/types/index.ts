@@ -3,6 +3,7 @@ export type ThemeMode = 'dark' | 'light';
 export type CurrencyCode = 'USD' | 'SLSH';
 
 export type HabitFrequency = 'daily' | 'weekly' | 'monthly';
+export type HabitGroup = 'core' | 'daily';
 
 export type HabitLogStatus = 'completed' | 'missed';
 
@@ -42,6 +43,7 @@ export interface Habit {
   title: string;
   description: string;
   frequency: HabitFrequency;
+  group: HabitGroup;
   targetCount: number;
   color: string;
   icon: string;

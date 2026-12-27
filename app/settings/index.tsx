@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -7,6 +8,7 @@ import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SectionHeader, SubScreenHeader } from '@/components/SectionHeader';
+import { DateTimeField } from '@/components/DateTimeField';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography } from '@/theme/tokens';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -37,6 +39,7 @@ export default function SettingsScreen() {
   const setDefaultCurrency = useSettingsStore((s) => s.setDefaultCurrency);
   const setExchangeRate = useSettingsStore((s) => s.setExchangeRate);
   const setNotifications = useSettingsStore((s) => s.setNotifications);
+  const setAppLockEnabled = useSettingsStore((s) => s.setAppLockEnabled);
 
   const [rateInput, setRateInput] = useState(String(settings.exchangeRateSlshPerUsd));
   const [rateError, setRateError] = useState<string | null>(null);
@@ -117,6 +120,31 @@ export default function SettingsScreen() {
       reflectionReminderTime: reflectionTime,
       prayerTimes,
     });
+  };
+
+  const handleAppLockChange = async (enabled: boolean) => {
+    if (!enabled) {
+      await setAppLockEnabled(false);
+      return;
+    }
+    try {
+      const [hardware, enrolled] = await Promise.all([
+        LocalAuthentication.hasHardwareAsync(),
+        LocalAuthentication.isEnrolledAsync(),
+      ]);
+      if (!hardware || !enrolled) {
+        Alert.alert('Biometrics unavailable', 'Set up a fingerprint or device biometric in Android settings before enabling the app lock.');
+        return;
+      }
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Confirm your identity to enable LIFE OS lock',
+        cancelLabel: 'Cancel',
+        disableDeviceFallback: false,
+      });
+      if (result.success) await setAppLockEnabled(true);
+    } catch (err) {
+      Alert.alert('Biometric setup failed', err instanceof Error ? err.message : 'Could not verify biometrics.');
+    }
   };
 
   const handleExportBackup = async () => {
@@ -249,6 +277,22 @@ export default function SettingsScreen() {
         />
       </Card>
 
+      <SectionHeader title="Privacy & App Lock" />
+      <Card style={styles.card}>
+        <View style={styles.switchRow}>
+          <View style={styles.flex}>
+            <Text style={[styles.switchTitle, { color: colors.text }]}>Biometric app lock</Text>
+            <Text style={[styles.switchSub, { color: colors.textMuted }]}>Require your device biometrics when LIFE OS opens or returns from the background.</Text>
+          </View>
+          <Switch
+            value={settings.appLockEnabled}
+            onValueChange={(value) => void handleAppLockChange(value)}
+            trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }}
+            thumbColor={settings.appLockEnabled ? colors.accent : colors.textMuted}
+          />
+        </View>
+      </Card>
+
       {/* Currency */}
       <SectionHeader title="Currency & Exchange Rate" />
       <Card style={styles.card}>
@@ -301,12 +345,7 @@ export default function SettingsScreen() {
           <View style={styles.prayerTimeGrid}>
             {PRAYER_ORDER.map((p) => (
               <View key={p} style={styles.prayerTimeItem}>
-                <Input
-                  label={PRAYER_LABELS[p]}
-                  value={prayerTimes[p]}
-                  onChangeText={(t) => setPrayerTimes((prev) => ({ ...prev, [p]: t }))}
-                  placeholder="HH:mm"
-                />
+                <DateTimeField label={PRAYER_LABELS[p]} mode="time" value={prayerTimes[p]} onChange={(t) => setPrayerTimes((prev) => ({ ...prev, [p]: t }))} />
               </View>
             ))}
           </View>
@@ -329,7 +368,7 @@ export default function SettingsScreen() {
           />
         </View>
         {settings.notifications.quranReminderEnabled ? (
-          <Input label="Quran time (HH:mm)" value={quranTime} onChangeText={setQuranTime} />
+          <DateTimeField label="Quran reminder time" mode="time" value={quranTime} onChange={setQuranTime} />
         ) : null}
 
         <View style={styles.switchRow}>
@@ -349,7 +388,7 @@ export default function SettingsScreen() {
           />
         </View>
         {settings.notifications.habitsReminderEnabled ? (
-          <Input label="Habits time (HH:mm)" value={habitsTime} onChangeText={setHabitsTime} />
+          <DateTimeField label="Habits reminder time" mode="time" value={habitsTime} onChange={setHabitsTime} />
         ) : null}
 
         <View style={styles.switchRow}>
@@ -369,11 +408,7 @@ export default function SettingsScreen() {
           />
         </View>
         {settings.notifications.reflectionReminderEnabled ? (
-          <Input
-            label="Reflection time (HH:mm)"
-            value={reflectionTime}
-            onChangeText={setReflectionTime}
-          />
+          <DateTimeField label="Reflection reminder time" mode="time" value={reflectionTime} onChange={setReflectionTime} />
         ) : null}
 
         <View style={styles.btnRow}>

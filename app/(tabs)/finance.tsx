@@ -11,6 +11,8 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ProgressBar } from '@/components/BarChart';
 import { SectionHeader } from '@/components/SectionHeader';
+import { DateTimeField } from '@/components/DateTimeField';
+import { BalanceTrendChart } from '@/components/BalanceTrendChart';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing, typography } from '@/theme/tokens';
 import { useFinanceStore } from '@/store/financeStore';
@@ -37,6 +39,10 @@ export default function FinanceScreen() {
 
   const categories = useFinanceStore((s) => s.categories);
   const transactions = useFinanceStore((s) => s.transactions);
+  const budgets = useFinanceStore((s) => s.budgets);
+  const templates = useFinanceStore((s) => s.templates);
+  const usdTrend = useFinanceStore((s) => s.usdTrend);
+  const slshTrend = useFinanceStore((s) => s.slshTrend);
   const savingsGoals = useFinanceStore((s) => s.savingsGoals);
   const usdSummary = useFinanceStore((s) => s.usdSummary);
   const slshSummary = useFinanceStore((s) => s.slshSummary);
@@ -48,6 +54,10 @@ export default function FinanceScreen() {
   const addTransaction = useFinanceStore((s) => s.addTransaction);
   const editTransaction = useFinanceStore((s) => s.editTransaction);
   const removeTransaction = useFinanceStore((s) => s.removeTransaction);
+  const saveBudget = useFinanceStore((s) => s.saveBudget);
+  const removeBudget = useFinanceStore((s) => s.removeBudget);
+  const addTemplate = useFinanceStore((s) => s.addTemplate);
+  const removeTemplate = useFinanceStore((s) => s.removeTemplate);
   const addCategory = useFinanceStore((s) => s.addCategory);
   const addGoal = useFinanceStore((s) => s.addGoal);
   const removeGoal = useFinanceStore((s) => s.removeGoal);
@@ -55,7 +65,14 @@ export default function FinanceScreen() {
 
   const [currency, setCurrency] = useState<CurrencyCode>(settings.defaultCurrency);
   const [showEstimate, setShowEstimate] = useState(false);
-  const [section, setSection] = useState<'overview' | 'history' | 'savings'>('overview');
+  const [section, setSection] = useState<'overview' | 'history' | 'savings' | 'templates'>('overview');
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'expense' | 'income'>('all');
+  const [saveAsTemplate, setSaveAsTemplate] = useState(false);
+  const [budgetModalOpen, setBudgetModalOpen] = useState(false);
+  const [budgetCategoryId, setBudgetCategoryId] = useState<string | null>(null);
+  const [budgetAmount, setBudgetAmount] = useState('');
+  const [budgetError, setBudgetError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   // Transaction modal state
@@ -91,6 +108,25 @@ export default function FinanceScreen() {
     () => transactions.filter((t) => t.currency === currency),
     [transactions, currency]
   );
+  const activeBudgets = useMemo(
+    () => budgets.filter((budget) => budget.currency === currency && budget.monthKey === selectedMonth),
+    [budgets, currency, selectedMonth]
+  );
+  const activeTemplates = useMemo(
+    () => templates.filter((template) => template.currency === currency),
+    [templates, currency]
+  );
+  const activeTrend = currency === 'USD' ? usdTrend : slshTrend;
+  const historyTransactions = useMemo(() => {
+    const query = historyQuery.trim().toLowerCase();
+    return activeTransactions.filter((txn) => {
+      if (historyFilter !== 'all' && txn.type !== historyFilter) return false;
+      if (!query) return true;
+      return [txn.title, txn.note, txn.categoryName ?? ''].some((value) =>
+        value.toLowerCase().includes(query)
+      );
+    });
+  }, [activeTransactions, historyFilter, historyQuery]);
   const activeGoals = useMemo(
     () => savingsGoals.filter((g) => g.currency === currency),
     [savingsGoals, currency]
@@ -125,6 +161,7 @@ export default function FinanceScreen() {
     setTxnCategoryId(firstCat?.id ?? null);
     setNewCategoryName('');
     setTxnError(null);
+    setSaveAsTemplate(false);
     setTxnModalOpen(true);
   };
 
@@ -139,6 +176,7 @@ export default function FinanceScreen() {
     setTxnCategoryId(txn.categoryId);
     setNewCategoryName('');
     setTxnError(null);
+    setSaveAsTemplate(false);
     setTxnModalOpen(true);
   };
 
@@ -176,9 +214,55 @@ export default function FinanceScreen() {
       await editTransaction(editingTxn.id, payload);
     } else {
       await addTransaction(payload);
+      if (saveAsTemplate) {
+        await addTemplate({
+          title: txnTitle,
+          type: txnType,
+          currency: txnCurrency,
+          amountMinor: minor,
+          categoryId: txnCategoryId,
+          note: txnNote,
+        });
+      }
     }
     setCurrency(txnCurrency);
     setTxnModalOpen(false);
+  };
+
+  const openBudgetModal = () => {
+    const firstExpenseCategory = categories.find((category) => category.type === 'expense');
+    setBudgetCategoryId(firstExpenseCategory?.id ?? null);
+    setBudgetAmount('');
+    setBudgetError(null);
+    setBudgetModalOpen(true);
+  };
+
+  const handleSaveBudget = async () => {
+    if (!budgetCategoryId) {
+      setBudgetError('Create an expense category before setting a budget.');
+      return;
+    }
+    const limitMinor = parseAmountToMinor(budgetAmount, currency);
+    if (limitMinor === null) {
+      setBudgetError(`Enter a valid positive limit in ${currency}.`);
+      return;
+    }
+    await saveBudget({ currency, categoryId: budgetCategoryId, monthKey: selectedMonth, limitMinor });
+    setBudgetModalOpen(false);
+  };
+
+  const logTemplate = async (template: (typeof templates)[number]) => {
+    await addTransaction({
+      type: template.type,
+      currency: template.currency,
+      amountMinor: template.amountMinor,
+      categoryId: template.categoryId,
+      title: template.title,
+      note: template.note,
+      date: todayKey(),
+    });
+    setCurrency(template.currency);
+    setSection('history');
   };
 
   const handleAddInlineCategory = async () => {
@@ -315,7 +399,13 @@ export default function FinanceScreen() {
           <Text style={[styles.kicker, { color: colors.textMuted }]}>
             TOTAL {currency === 'USD' ? 'USD' : 'SL.SH'} BALANCE
           </Text>
-          <Badge label={currency === 'USD' ? 'USD ($)' : 'Sl.Sh'} tone="accent" />
+          <View style={styles.balanceBadges}>
+            <Badge label={currency === 'USD' ? 'USD ($)' : 'Sl.Sh'} tone="accent" />
+            <Badge
+              label={activeSummary.monthSavingsRate === null ? 'Savings —' : `Savings ${activeSummary.monthSavingsRate}%`}
+              tone={activeSummary.monthSavingsRate !== null && activeSummary.monthSavingsRate > 0 ? 'success' : 'neutral'}
+            />
+          </View>
         </View>
         <Text style={[styles.balanceVal, { color: colors.text }]}>
           {formatMoney(activeSummary.balanceMinor, currency)}
@@ -391,51 +481,95 @@ export default function FinanceScreen() {
           { value: 'overview', label: 'Charts' },
           { value: 'history', label: `History (${activeTransactions.length})` },
           { value: 'savings', label: `Goals (${activeGoals.length})` },
+          { value: 'templates', label: `Templates (${activeTemplates.length})` },
         ]}
         value={section}
         onChange={setSection}
       />
 
       {section === 'overview' ? (
-        <Card style={styles.chartCard}>
-          <SectionHeader title={`Spending by Category (${currency})`} />
-          {activeSpending.length === 0 ? (
-            <Text style={[styles.emptySmall, { color: colors.textMuted }]}>
-              No {currency} expenses recorded in {formatMonthLabel(selectedMonth)}.
-            </Text>
-          ) : (
-            activeSpending.map((row) => (
-              <View key={row.categoryName} style={styles.spendRow}>
-                <View style={styles.spendHead}>
-                  <Text style={[styles.spendName, { color: colors.text }]}>
-                    {row.categoryName}
+        <>
+          <Card style={styles.chartCard}>
+            <SectionHeader title={`Balance Trend · ${currency} · 6 months`} />
+            <BalanceTrendChart data={activeTrend} color={currency === 'USD' ? colors.accent : colors.success} />
+          </Card>
+
+          <Card style={styles.chartCard}>
+            <View style={styles.budgetHeader}>
+              <SectionHeader title={`Category Budgets · ${currency}`} />
+              <Button label="Set" icon="add" size="sm" variant="secondary" onPress={openBudgetModal} />
+            </View>
+            {activeBudgets.length === 0 ? (
+              <Text style={[styles.emptySmall, { color: colors.textMuted }]}>
+                No budgets set for {formatMonthLabel(selectedMonth)}.
+              </Text>
+            ) : activeBudgets.map((budget) => {
+              const spent = activeSpending.find((row) => row.categoryName === budget.categoryName)?.totalMinor ?? 0;
+              const ratio = Math.min(1, spent / budget.limitMinor);
+              return (
+                <View key={budget.id} style={styles.budgetRow}>
+                  <View style={styles.spendHead}>
+                    <Text style={[styles.spendName, { color: colors.text }]}>{budget.categoryName ?? 'Category'}</Text>
+                    <Pressable onPress={() => void removeBudget(budget.id)} hitSlop={8}>
+                      <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
+                    </Pressable>
+                  </View>
+                  <Text style={[styles.spendAmt, { color: spent > budget.limitMinor ? colors.danger : colors.textSecondary }]}>
+                    {formatMoney(spent, currency)} of {formatMoney(budget.limitMinor, currency)}
                   </Text>
-                  <Text style={[styles.spendAmt, { color: colors.textSecondary }]}>
-                    {formatMoney(row.totalMinor, currency)}
-                  </Text>
+                  <ProgressBar progress={ratio} color={spent > budget.limitMinor ? colors.danger : budget.categoryColor ?? colors.accent} height={8} />
                 </View>
-                <ProgressBar
-                  progress={maxSpend > 0 ? row.totalMinor / maxSpend : 0}
-                  color={row.color}
-                  height={8}
-                />
-              </View>
-            ))
-          )}
-        </Card>
+              );
+            })}
+          </Card>
+
+          <Card style={styles.chartCard}>
+            <SectionHeader title={`Spending by Category (${currency})`} />
+            {activeSpending.length === 0 ? (
+              <Text style={[styles.emptySmall, { color: colors.textMuted }]}>
+                No {currency} expenses recorded in {formatMonthLabel(selectedMonth)}.
+              </Text>
+            ) : (
+              activeSpending.map((row) => (
+                <View key={row.categoryName} style={styles.spendRow}>
+                  <View style={styles.spendHead}>
+                    <Text style={[styles.spendName, { color: colors.text }]}>{row.categoryName}</Text>
+                    <Text style={[styles.spendAmt, { color: colors.textSecondary }]}>{formatMoney(row.totalMinor, currency)}</Text>
+                  </View>
+                  <ProgressBar progress={maxSpend > 0 ? row.totalMinor / maxSpend : 0} color={row.color} height={8} />
+                </View>
+              ))
+            )}
+          </Card>
+        </>
       ) : null}
 
       {section === 'history' ? (
-        activeTransactions.length === 0 ? (
+        <>
+          <Input
+            placeholder="Search transactions or categories..."
+            value={historyQuery}
+            onChangeText={setHistoryQuery}
+          />
+          <SegmentedControl
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'expense', label: 'Expenses' },
+              { value: 'income', label: 'Income' },
+            ]}
+            value={historyFilter}
+            onChange={setHistoryFilter}
+          />
+        {historyTransactions.length === 0 ? (
           <EmptyState
             icon="receipt-outline"
-            title={`No ${currency} transactions`}
-            description={`Record income or expenses in ${currency} for ${formatMonthLabel(selectedMonth)}.`}
+            title={activeTransactions.length === 0 ? `No ${currency} transactions` : 'No matching transactions'}
+            description={activeTransactions.length === 0 ? `Record income or expenses in ${currency} for ${formatMonthLabel(selectedMonth)}.` : 'Try another search or filter.'}
             actionLabel="Add Transaction"
             onAction={() => openAddTxn('expense')}
           />
         ) : (
-          activeTransactions.map((txn) => (
+          historyTransactions.map((txn) => (
             <Card key={txn.id} style={styles.txnCard} onPress={() => openEditTxn(txn)}>
               <View style={styles.txnRow}>
                 <View
@@ -481,7 +615,37 @@ export default function FinanceScreen() {
               </View>
             </Card>
           ))
-        )
+        )}
+        </>
+      ) : null}
+
+      {section === 'templates' ? (
+        <View style={styles.goalSection}>
+          {activeTemplates.length === 0 ? (
+            <EmptyState
+              icon="repeat-outline"
+              title={`No ${currency} templates yet`}
+              description="Save a transaction as a template to log it again with one tap."
+              actionLabel="Create Template"
+              onAction={() => openAddTxn('expense')}
+            />
+          ) : activeTemplates.map((template) => (
+            <Card key={template.id} style={styles.goalCard}>
+              <View style={styles.goalTop}>
+                <View style={styles.flex}>
+                  <Text style={[styles.goalTitle, { color: colors.text }]}>{template.title}</Text>
+                  <Text style={[styles.goalMeta, { color: colors.textMuted }]}>
+                    {template.type} · {template.categoryName ?? 'Uncategorized'} · {formatMoney(template.amountMinor, template.currency)}
+                  </Text>
+                </View>
+                <Pressable onPress={() => void removeTemplate(template.id)} hitSlop={8}>
+                  <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                </Pressable>
+              </View>
+              <Button label="Log this again" icon="repeat" size="sm" onPress={() => void logTemplate(template)} fullWidth />
+            </Card>
+          ))}
+        </View>
       ) : null}
 
       {section === 'savings' ? (
@@ -648,14 +812,7 @@ export default function FinanceScreen() {
             <Button label="Add" size="sm" variant="secondary" onPress={() => void handleAddInlineCategory()} />
           </View>
         </View>
-        <Input
-          label="Date (YYYY-MM-DD)"
-          value={txnDate}
-          onChangeText={(t) => {
-            setTxnDate(t);
-            setTxnError(null);
-          }}
-        />
+        <DateTimeField label="Transaction date" mode="date" value={txnDate} onChange={(d) => { setTxnDate(d); setTxnError(null); }} />
         <Input
           label="Note (optional)"
           placeholder="Additional details"
@@ -663,6 +820,20 @@ export default function FinanceScreen() {
           onChangeText={setTxnNote}
           multiline
         />
+        {!editingTxn ? (
+          <View style={styles.templateToggle}>
+            <View style={styles.flex}>
+              <Text style={[styles.spendName, { color: colors.text }]}>Save as recurring template</Text>
+              <Text style={[styles.goalMeta, { color: colors.textMuted }]}>Keep this amount, currency, and category for quick reuse.</Text>
+            </View>
+            <Switch
+              value={saveAsTemplate}
+              onValueChange={setSaveAsTemplate}
+              trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }}
+              thumbColor={saveAsTemplate ? colors.accent : colors.textMuted}
+            />
+          </View>
+        ) : null}
         {txnError ? (
           <Text style={[styles.errorText, { color: colors.danger }]}>{txnError}</Text>
         ) : null}
@@ -672,6 +843,39 @@ export default function FinanceScreen() {
           fullWidth
           size="lg"
         />
+      </ModalSheet>
+
+      <ModalSheet
+        visible={budgetModalOpen}
+        title={`Set ${currency} Category Budget`}
+        onClose={() => setBudgetModalOpen(false)}
+      >
+        <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Expense category</Text>
+        <View style={styles.chipWrap}>
+          {categories.filter((category) => category.type === 'expense').map((category) => (
+            <Pressable
+              key={category.id}
+              onPress={() => setBudgetCategoryId(category.id)}
+              style={[styles.chip, {
+                backgroundColor: budgetCategoryId === category.id ? colors.accentSoft : colors.surfaceAlt,
+                borderColor: budgetCategoryId === category.id ? colors.accent : colors.border,
+              }]}
+            >
+              <Text style={[styles.chipText, { color: budgetCategoryId === category.id ? colors.accent : colors.textSecondary }]}>
+                {category.name}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <Input
+          label={`Monthly limit (${currency}) · ${formatMonthLabel(selectedMonth)}`}
+          keyboardType="decimal-pad"
+          placeholder={currency === 'USD' ? 'e.g., 150.00' : 'e.g., 500000'}
+          value={budgetAmount}
+          onChangeText={(value) => { setBudgetAmount(value); setBudgetError(null); }}
+          error={budgetError}
+        />
+        <Button label="Save Budget" onPress={() => void handleSaveBudget()} fullWidth size="lg" />
       </ModalSheet>
 
       {/* Savings Goal Modal */}
@@ -699,12 +903,7 @@ export default function FinanceScreen() {
             setGoalError(null);
           }}
         />
-        <Input
-          label="Deadline YYYY-MM-DD (optional)"
-          placeholder="e.g., 2027-06-30"
-          value={goalDeadline}
-          onChangeText={setGoalDeadline}
-        />
+        <DateTimeField label="Deadline (optional)" mode="date" value={goalDeadline} onChange={setGoalDeadline} optional />
         <Input
           label="Note (optional)"
           value={goalNote}
@@ -767,6 +966,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  balanceBadges: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   kicker: { ...typography.micro, letterSpacing: 0.9 },
   balanceVal: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
   estimateText: { ...typography.caption },
@@ -784,6 +984,9 @@ const styles = StyleSheet.create({
   toggleLabel: { fontSize: 11, flex: 1 },
   quickAddRow: { flexDirection: 'row', gap: spacing.sm },
   chartCard: { gap: spacing.md },
+  budgetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  budgetRow: { gap: 6 },
+  templateToggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   emptySmall: { ...typography.body, paddingVertical: spacing.sm },
   spendRow: { gap: 6 },
   spendHead: {

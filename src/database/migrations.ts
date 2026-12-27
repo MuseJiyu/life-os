@@ -80,6 +80,19 @@ export async function runMigrations(db: SQLiteDatabase): Promise<void> {
     currentVersion = 2;
   }
 
+  if (currentVersion < 3) {
+    await db.withTransactionAsync(async () => {
+      const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(habits);');
+      if (!cols.some((column) => column.name === 'habit_group')) {
+        await db.execAsync(
+          `ALTER TABLE habits ADD COLUMN habit_group TEXT NOT NULL DEFAULT 'daily' CHECK(habit_group IN ('core', 'daily'));`
+        );
+      }
+      await db.execAsync(`PRAGMA user_version = 3;`);
+    });
+    currentVersion = 3;
+  }
+
   void currentVersion;
 }
 

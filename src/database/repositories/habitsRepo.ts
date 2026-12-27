@@ -1,5 +1,5 @@
 import { getDatabase } from '../client';
-import { Habit, HabitFrequency, HabitLog, HabitLogStatus } from '@/types';
+import { Habit, HabitFrequency, HabitGroup, HabitLog, HabitLogStatus } from '@/types';
 import { addDays, nowIso, todayKey } from '@/utils/dates';
 import { generateId } from '@/utils/validation';
 
@@ -8,6 +8,7 @@ interface HabitRow {
   title: string;
   description: string;
   frequency: HabitFrequency;
+  habit_group: HabitGroup;
   target_count: number;
   color: string;
   icon: string;
@@ -31,6 +32,7 @@ function mapHabit(row: HabitRow): Habit {
     title: row.title,
     description: row.description,
     frequency: row.frequency,
+    group: row.habit_group === 'core' ? 'core' : 'daily',
     targetCount: row.target_count,
     color: row.color,
     icon: row.icon,
@@ -65,6 +67,7 @@ export interface CreateHabitInput {
   title: string;
   description?: string;
   frequency: HabitFrequency;
+  group?: HabitGroup;
   targetCount?: number;
   color?: string;
   icon?: string;
@@ -77,13 +80,14 @@ export async function createHabit(input: CreateHabitInput): Promise<Habit> {
   const targetCount = Math.max(1, Math.round(input.targetCount ?? 1));
 
   await db.runAsync(
-    `INSERT INTO habits (id, title, description, frequency, target_count, color, icon, is_archived, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?);`,
+    `INSERT INTO habits (id, title, description, frequency, habit_group, target_count, color, icon, is_archived, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?);`,
     [
       id,
       input.title.trim(),
       (input.description ?? '').trim(),
       input.frequency,
+      input.group ?? 'daily',
       targetCount,
       input.color ?? '#00BFFF',
       input.icon ?? 'checkmark-circle-outline',
@@ -97,6 +101,7 @@ export async function createHabit(input: CreateHabitInput): Promise<Habit> {
     title: input.title.trim(),
     description: (input.description ?? '').trim(),
     frequency: input.frequency,
+    group: input.group ?? 'daily',
     targetCount,
     color: input.color ?? '#00BFFF',
     icon: input.icon ?? 'checkmark-circle-outline',
@@ -116,12 +121,13 @@ export async function updateHabit(
 
   await db.runAsync(
     `UPDATE habits
-     SET title = ?, description = ?, frequency = ?, target_count = ?, color = ?, icon = ?, is_archived = ?, updated_at = ?
+     SET title = ?, description = ?, frequency = ?, habit_group = ?, target_count = ?, color = ?, icon = ?, is_archived = ?, updated_at = ?
      WHERE id = ?;`,
     [
       (input.title ?? existing.title).trim(),
       (input.description ?? existing.description).trim(),
       input.frequency ?? existing.frequency,
+      input.group ?? existing.habit_group ?? 'daily',
       Math.max(1, Math.round(input.targetCount ?? existing.target_count)),
       input.color ?? existing.color,
       input.icon ?? existing.icon,

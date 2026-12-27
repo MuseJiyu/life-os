@@ -16,12 +16,13 @@ import { DARK_ATMOSPHERE, DomainMood, LIGHT_ATMOSPHERE, spacing } from '@/theme/
 interface ScreenProps {
   children: React.ReactNode;
   scroll?: boolean;
-  edges?: Array<'top' | 'bottom' | 'left' | 'right'>;
+  edges?: ('top' | 'bottom' | 'left' | 'right')[];
   contentStyle?: ViewStyle;
   onRefresh?: () => void;
   refreshing?: boolean;
   keyboardAvoiding?: boolean;
   mood?: DomainMood;
+  floatingAction?: React.ReactNode;
 }
 
 export function Screen({
@@ -33,6 +34,7 @@ export function Screen({
   refreshing = false,
   keyboardAvoiding = false,
   mood = 'default',
+  floatingAction,
 }: ScreenProps) {
   const { colors, isDark } = useTheme();
   const atmosphere = isDark ? DARK_ATMOSPHERE[mood] : LIGHT_ATMOSPHERE[mood];
@@ -79,6 +81,7 @@ export function Screen({
           inner
         )}
       </SafeAreaView>
+      {floatingAction ? <View pointerEvents="box-none" style={styles.floatingAction}>{floatingAction}</View> : null}
     </LinearGradient>
   );
 }
@@ -86,6 +89,12 @@ export function Screen({
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
+  },
+  floatingAction: {
+    position: 'absolute',
+    right: spacing.lg,
+    bottom: spacing.lg + 70,
+    zIndex: 20,
   },
   flex: {
     flex: 1,

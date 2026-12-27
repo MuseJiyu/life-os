@@ -15,6 +15,7 @@ const TABLE_COLUMNS: Record<(typeof ALL_BACKUP_TABLES)[number], readonly string[
     'title',
     'description',
     'frequency',
+    'habit_group',
     'target_count',
     'color',
     'icon',

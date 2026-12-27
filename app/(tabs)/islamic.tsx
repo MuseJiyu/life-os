@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ModalSheet } from '@/components/ModalSheet';
 import { MiniBarChart, ProgressBar } from '@/components/BarChart';
 import { SectionHeader } from '@/components/SectionHeader';
+import { DateTimeField } from '@/components/DateTimeField';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing, typography } from '@/theme/tokens';
 import { useIslamicStore } from '@/store/islamicStore';
@@ -37,6 +38,7 @@ export default function IslamicScreen() {
   const { colors } = useTheme();
   const settings = useSettingsStore((s) => s.settings);
   const setQuranDailyGoal = useSettingsStore((s) => s.setQuranDailyGoal);
+  const setQuranKhatmahPages = useSettingsStore((s) => s.setQuranKhatmahPages);
 
   const prayerLogs = useIslamicStore((s) => s.prayerLogs);
   const quranSessions = useIslamicStore((s) => s.quranSessions);
@@ -64,6 +66,9 @@ export default function IslamicScreen() {
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [goalInput, setGoalInput] = useState(String(settings.quranDailyGoalPages));
   const [goalError, setGoalError] = useState<string | null>(null);
+  const [khatmahModalOpen, setKhatmahModalOpen] = useState(false);
+  const [khatmahInput, setKhatmahInput] = useState(String(settings.quranKhatmahPages));
+  const [khatmahError, setKhatmahError] = useState<string | null>(null);
 
   const today = todayKey();
 
@@ -193,6 +198,17 @@ export default function IslamicScreen() {
     }
     await setQuranDailyGoal(parsed);
     setGoalModalOpen(false);
+  };
+
+  const handleSaveKhatmah = async () => {
+    const pages = Number(khatmahInput.trim());
+    if (!Number.isInteger(pages) || pages < 0 || pages > 604) {
+      setKhatmahError('Enter a whole page count from 0 to 604.');
+      return;
+    }
+    await setQuranKhatmahPages(pages);
+    setKhatmahModalOpen(false);
+    setKhatmahError(null);
   };
 
   const handleRefresh = async () => {
@@ -366,6 +382,25 @@ export default function IslamicScreen() {
           progress={todayQuranPages / Math.max(1, settings.quranDailyGoalPages)}
           color={todayQuranPages >= settings.quranDailyGoalPages ? colors.success : colors.accent}
         />
+        <View style={[styles.khatmahRow, { borderTopColor: colors.border }]}>
+          <View style={styles.sessionInfo}>
+            <Text style={[styles.sessionTitle, { color: colors.text }]}>Overall Khatmah</Text>
+            <Text style={[styles.sessionMeta, { color: colors.textMuted }]}>
+              {settings.quranKhatmahPages} / 604 pages · {Math.floor((settings.quranKhatmahPages / 604) * 30)} of 30 Juz
+            </Text>
+          </View>
+          <Button
+            label="Update"
+            size="sm"
+            variant="secondary"
+            onPress={() => {
+              setKhatmahInput(String(settings.quranKhatmahPages));
+              setKhatmahError(null);
+              setKhatmahModalOpen(true);
+            }}
+          />
+        </View>
+        <ProgressBar progress={settings.quranKhatmahPages / 604} color={colors.success} height={8} />
         <MiniBarChart
           data={weeklyQuranChart}
           height={96}
@@ -436,15 +471,7 @@ export default function IslamicScreen() {
           value={referenceInput}
           onChangeText={setReferenceInput}
         />
-        <Input
-          label="Date (YYYY-MM-DD)"
-          placeholder={today}
-          value={dateInput}
-          onChangeText={(t) => {
-            setDateInput(t);
-            setFormError(null);
-          }}
-        />
+        <DateTimeField label="Quran session date" mode="date" value={dateInput} onChange={(d) => { setDateInput(d); setFormError(null); }} />
         <Input
           label="Duration in minutes (optional)"
           keyboardType="number-pad"
@@ -490,6 +517,23 @@ export default function IslamicScreen() {
           error={goalError}
         />
         <Button label="Save Goal" onPress={() => void handleSaveGoal()} fullWidth size="lg" />
+      </ModalSheet>
+      <ModalSheet
+        visible={khatmahModalOpen}
+        title="Overall Khatmah Progress"
+        onClose={() => setKhatmahModalOpen(false)}
+      >
+        <Text style={[styles.quranSub, { color: colors.textMuted }]}>
+          Track progress through a standard 604-page Mushaf. This total is separate from your daily goal.
+        </Text>
+        <Input
+          label="Total pages read (0–604)"
+          keyboardType="number-pad"
+          value={khatmahInput}
+          onChangeText={(value) => { setKhatmahInput(value); setKhatmahError(null); }}
+          error={khatmahError}
+        />
+        <Button label="Save Progress" onPress={() => void handleSaveKhatmah()} fullWidth size="lg" />
       </ModalSheet>
     </Screen>
   );
@@ -577,6 +621,14 @@ const styles = StyleSheet.create({
   },
   quranCard: {
     gap: spacing.md,
+  },
+  khatmahRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    borderTopWidth: 1,
+    paddingTop: spacing.md,
   },
   quranTop: {
     flexDirection: 'row',

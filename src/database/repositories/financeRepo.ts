@@ -1,14 +1,16 @@
 import { getDatabase } from '../client';
 import {
   Category,
+  Budget,
   CurrencyCode,
   CurrencySummary,
   SavingsContribution,
   SavingsGoal,
   Transaction,
+  TransactionTemplate,
   TransactionType,
 } from '@/types';
-import { currentMonthKey, nowIso } from '@/utils/dates';
+import { addMonths, currentMonthKey, nowIso } from '@/utils/dates';
 import { generateId } from '@/utils/validation';
 
 interface CategoryRow {
@@ -52,6 +54,29 @@ interface SavingsContribRow {
   goal_id: string;
   amount_minor: number;
   date: string;
+  note: string;
+  created_at: string;
+}
+
+interface BudgetRow {
+  id: string;
+  currency: CurrencyCode;
+  category_id: string;
+  category_name: string;
+  category_color: string;
+  month_key: string;
+  limit_minor: number;
+  created_at: string;
+}
+
+interface TransactionTemplateRow {
+  id: string;
+  title: string;
+  type: TransactionType;
+  currency: CurrencyCode;
+  amount_minor: number;
+  category_id: string | null;
+  category_name: string | null;
   note: string;
   created_at: string;
 }
@@ -163,6 +188,126 @@ export async function listTransactions(filters?: {
   );
 
   return rows.map(mapTransaction);
+}
+
+export async function listBudgets(currency: CurrencyCode, monthKey: string): Promise<Budget[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<BudgetRow>(
+    `SELECT b.*, c.name AS category_name, c.color AS category_color
+     FROM budgets b
+     JOIN categories c ON c.id = b.category_id
+     WHERE b.currency = ? AND b.month_key = ?
+     ORDER BY c.name COLLATE NOCASE ASC;`,
+    [currency, monthKey]
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    currency: row.currency,
+    categoryId: row.category_id,
+    categoryName: row.category_name,
+    categoryColor: row.category_color,
+    monthKey: row.month_key,
+    limitMinor: row.limit_minor,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function saveBudget(input: {
+  currency: CurrencyCode;
+  categoryId: string;
+  monthKey: string;
+  limitMinor: number;
+}): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(
+    `INSERT INTO budgets (id, currency, category_id, month_key, limit_minor, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(currency, category_id, month_key)
+     DO UPDATE SET limit_minor = excluded.limit_minor;`,
+    [generateId('budget'), input.currency, input.categoryId, input.monthKey, Math.round(input.limitMinor), nowIso()]
+  );
+}
+
+export async function deleteBudget(id: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync('DELETE FROM budgets WHERE id = ?;', [id]);
+}
+
+export async function listTransactionTemplates(): Promise<TransactionTemplate[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<TransactionTemplateRow>(
+    `SELECT t.*, c.name AS category_name
+     FROM transaction_templates t
+     LEFT JOIN categories c ON c.id = t.category_id
+     ORDER BY t.created_at DESC;`
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    type: row.type,
+    currency: row.currency,
+    amountMinor: row.amount_minor,
+    categoryId: row.category_id,
+    categoryName: row.category_name,
+    note: row.note,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function createTransactionTemplate(input: {
+  title: string;
+  type: TransactionType;
+  currency: CurrencyCode;
+  amountMinor: number;
+  categoryId: string | null;
+  note?: string;
+}): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(
+    `INSERT INTO transaction_templates (id, title, type, currency, amount_minor, category_id, note, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+    [generateId('ttpl'), input.title.trim(), input.type, input.currency, Math.round(input.amountMinor), input.categoryId, (input.note ?? '').trim(), nowIso()]
+  );
+}
+
+export async function deleteTransactionTemplate(id: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync('DELETE FROM transaction_templates WHERE id = ?;', [id]);
+}
+
+export interface BalanceTrendPoint {
+  monthKey: string;
+  balanceMinor: number;
+}
+
+export async function getBalanceTrend(
+  currency: CurrencyCode,
+  endMonth: string,
+  count = 6
+): Promise<BalanceTrendPoint[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ month_key: string; net_minor: number }>(
+    `SELECT substr(date, 1, 7) AS month_key,
+       SUM(CASE WHEN type = 'income' THEN amount_minor ELSE -amount_minor END) AS net_minor
+     FROM transactions
+     WHERE currency = ? AND substr(date, 1, 7) <= ?
+     GROUP BY substr(date, 1, 7)
+     ORDER BY month_key ASC;`,
+    [currency, endMonth]
+  );
+  if (rows.length === 0) return [];
+  const firstMonth = addMonths(endMonth, -(Math.max(1, count) - 1));
+  const byMonth = new Map(rows.map((row) => [row.month_key, row.net_minor ?? 0]));
+  let balanceMinor = rows
+    .filter((row) => row.month_key < firstMonth)
+    .reduce((sum, row) => sum + (row.net_minor ?? 0), 0);
+  const points: BalanceTrendPoint[] = [];
+  for (let index = Math.max(1, count) - 1; index >= 0; index--) {
+    const monthKey = addMonths(endMonth, -index);
+    balanceMinor += byMonth.get(monthKey) ?? 0;
+    points.push({ monthKey, balanceMinor });
+  }
+  return points;
 }
 
 export interface UpsertTransactionInput {

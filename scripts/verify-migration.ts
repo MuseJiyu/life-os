@@ -1,5 +1,5 @@
 /**
- * Verifies the v1 -> v2 SQLite migration against a real SQLite engine.
+ * Verifies the v1 -> v3 SQLite migration against a real SQLite engine.
  * Run: npx tsx scripts/verify-migration.ts   (Node 22+, uses built-in node:sqlite)
  */
 import { DatabaseSync } from 'node:sqlite';
@@ -63,11 +63,16 @@ async function main() {
 
   await runMigrations(asDb(raw));
 
-  assert.equal(version(raw), 2); ok('user_version bumped 1 -> 2');
+  assert.equal(version(raw), 3); ok('user_version bumped 1 -> 3');
   assert.deepEqual(
     { habits: count(raw, 'habits'), logs: count(raw, 'habit_logs'), tx: count(raw, 'transactions'),
       journal: count(raw, 'journal_entries'), tasks: count(raw, 'tasks') }, before);
   ok('all v1 rows preserved (habits, logs, transactions, journal, tasks)');
+  assert.equal(
+    (raw.prepare(`SELECT habit_group FROM habits WHERE id='h1'`).get() as { habit_group: string }).habit_group,
+    'daily'
+  );
+  ok('existing habits receive the daily group default');
   const t1 = raw.prepare(`SELECT * FROM transactions WHERE id='t1'`).get() as Record<string, unknown>;
   assert.equal(t1.amount_minor, 1250); assert.equal(t1.currency, 'USD');
   const t2 = raw.prepare(`SELECT * FROM transactions WHERE id='t2'`).get() as Record<string, unknown>;
@@ -89,7 +94,7 @@ async function main() {
   // ---------- 2. Idempotent ----------
   const snapshot = JSON.stringify(raw.prepare('SELECT * FROM settings ORDER BY key').all());
   await runMigrations(asDb(raw));
-  assert.equal(version(raw), 2);
+  assert.equal(version(raw), 3);
   assert.equal(JSON.stringify(raw.prepare('SELECT * FROM settings ORDER BY key').all()), snapshot);
   ok('re-running migrations is a no-op');
 

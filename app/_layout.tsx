@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Image, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -41,6 +42,65 @@ function RootNavigator() {
   );
 }
 
+function AppLockGate() {
+  const { colors } = useTheme();
+  const enabled = useSettingsStore((s) => s.settings.appLockEnabled);
+  const [unlocked, setUnlocked] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const authenticating = useRef(false);
+
+  const unlock = useCallback(async () => {
+    if (authenticating.current) return;
+    authenticating.current = true;
+    setUnlocked(false);
+    setChecking(true);
+    try {
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Unlock LIFE OS',
+        cancelLabel: 'Stay locked',
+        disableDeviceFallback: false,
+      });
+      if (result.success) setUnlocked(true);
+    } catch {
+      setUnlocked(false);
+    } finally {
+      authenticating.current = false;
+      setChecking(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const initialAuth = setTimeout(() => void unlock(), 0);
+    let wasBackgrounded = false;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
+        wasBackgrounded = true;
+      } else if (wasBackgrounded) {
+        wasBackgrounded = false;
+        void unlock();
+      }
+    });
+    return () => {
+      clearTimeout(initialAuth);
+      subscription.remove();
+    };
+  }, [enabled, unlock]);
+
+  if (enabled && !unlocked) {
+    return (
+      <View style={[styles.lockScreen, { backgroundColor: colors.background }]}>
+        <StatusBar style="light" />
+        <Image source={require('../assets/images/life-os-emblem.png')} style={styles.lockLogo} resizeMode="contain" />
+        <Text style={[styles.lockTitle, { color: colors.text }]}>LIFE OS is locked</Text>
+        <Text style={[styles.lockSubtitle, { color: colors.textSecondary }]}>Use your device biometrics to continue.</Text>
+        <Button label={checking ? 'Waiting for verification…' : 'Unlock with biometrics'} icon="lock-open-outline" onPress={() => void unlock()} loading={checking} />
+      </View>
+    );
+  }
+  return <RootNavigator />;
+}
+
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
@@ -66,7 +126,8 @@ export default function RootLayout() {
   };
 
   useEffect(() => {
-    void boot();
+    const bootTask = setTimeout(() => void boot(), 0);
+    return () => clearTimeout(bootTask);
   }, []);
 
   if (!ready) {
@@ -98,7 +159,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.flex}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <RootNavigator />
+          <AppLockGate />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -144,4 +205,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 13,
   },
+  lockScreen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 },
+  lockLogo: { width: 112, height: 112, marginBottom: 8 },
+  lockTitle: { fontSize: 23, fontWeight: '800' },
+  lockSubtitle: { fontSize: 14, textAlign: 'center', marginBottom: 12 },
 });

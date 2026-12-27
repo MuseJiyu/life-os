@@ -48,7 +48,13 @@
           "color": "#00BFFF"
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow LIFE OS to unlock with Face ID."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

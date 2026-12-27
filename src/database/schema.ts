@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'life_os.db';
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 /**
  * DDL statements for LIFE OS schema version 1.

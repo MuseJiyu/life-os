@@ -21,11 +21,13 @@ import { formatLongDate, getGreeting, todayKey } from '@/utils/dates';
 import { getDailyMotivationalMessage } from '@/utils/motivation';
 import { formatMoney } from '@/utils/currency';
 import { PRAYER_ORDER } from '@/types';
+import { DashboardTools } from '@/components/DashboardTools';
 
 export default function DashboardScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   const settings = useSettingsStore((s) => s.settings);
   const habits = useHabitsStore((s) => s.habits);
@@ -38,6 +40,7 @@ export default function DashboardScreen() {
   const toggleTask = useTasksStore((s) => s.toggleTask);
   const decisions = useDecisionsStore((s) => s.decisions);
   const journalEntries = useJournalStore((s) => s.entries);
+  const logHabit = useHabitsStore((s) => s.logHabit);
 
   const today = todayKey();
   const greeting = getGreeting();
@@ -115,13 +118,13 @@ export default function DashboardScreen() {
     }
   };
 
-  const quickModules: Array<{
+  const quickModules: {
     title: string;
     subtitle: string;
     icon: keyof typeof Ionicons.glyphMap;
     route: '/decisions' | '/journal' | '/statistics' | '/settings';
     tint: string;
-  }> = [
+  }[] = [
     {
       title: 'Decisions',
       subtitle: openDecisionsCount > 0 ? `${openDecisionsCount} open review` : 'Decision log',
@@ -153,7 +156,21 @@ export default function DashboardScreen() {
   ];
 
   return (
-    <Screen mood="dashboard" onRefresh={() => void handleRefresh()} refreshing={refreshing}>
+    <Screen
+      mood="dashboard"
+      onRefresh={() => void handleRefresh()}
+      refreshing={refreshing}
+      floatingAction={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open quick add"
+          onPress={() => setQuickAddOpen(true)}
+          style={[styles.quickAddFab, { backgroundColor: colors.accent, borderColor: colors.glassBorder }]}
+        >
+          <Ionicons name="add" size={28} color={colors.accentText} />
+        </Pressable>
+      }
+    >
       {/* Header */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
@@ -272,6 +289,17 @@ export default function DashboardScreen() {
           ))
         )}
       </Card>
+
+      <DashboardTools
+        habits={habits}
+        tasks={tasks}
+        journalEntries={journalEntries}
+        openDecisionsCount={openDecisionsCount}
+        quickAddOpen={quickAddOpen}
+        onCloseQuickAdd={() => setQuickAddOpen(false)}
+        onLogHabit={(habitId) => logHabit(habitId, today, 'completed')}
+        onCompleteTask={(taskId) => toggleTask(taskId, true)}
+      />
 
       {/* Module Overviews */}
       <View style={styles.twoCol}>
@@ -533,5 +561,14 @@ const styles = StyleSheet.create({
   },
   quickSub: {
     ...typography.caption,
+  },
+  quickAddFab: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 8,
   },
 });

@@ -3,6 +3,7 @@ import { Alert, StyleSheet, Text } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Input } from '@/components/Input';
+import { DateTimeField } from '@/components/DateTimeField';
 import { Button } from '@/components/Button';
 import { SubScreenHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/theme/ThemeContext';
@@ -112,6 +113,13 @@ export default function JournalEditorScreen() {
         onBack={() => router.back()}
         rightIcon={exists ? 'trash-outline' : undefined}
         onRightPress={exists ? confirmDelete : undefined}
+      />
+
+      <DateTimeField
+        label="Reflection date"
+        mode="date"
+        value={dateKey}
+        onChange={(nextDate) => router.replace(`/journal/${nextDate}`)}
       />
 
       <Input

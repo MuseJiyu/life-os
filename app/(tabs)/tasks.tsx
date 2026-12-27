@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SectionHeader } from '@/components/SectionHeader';
+import { DateTimeField } from '@/components/DateTimeField';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing, typography } from '@/theme/tokens';
 import { useTasksStore } from '@/store/tasksStore';
@@ -338,15 +339,7 @@ export default function TasksScreen() {
             onChange={setPriority}
           />
         </View>
-        <Input
-          label="Due date YYYY-MM-DD (optional)"
-          placeholder={today}
-          value={dueDate}
-          onChangeText={(t) => {
-            setDueDate(t);
-            setFormError(null);
-          }}
-        />
+        <DateTimeField label="Due date (optional)" mode="date" value={dueDate} onChange={(d) => { setDueDate(d); setFormError(null); }} optional />
         <Pressable
           onPress={() => setPinTopThree((v) => !v)}
           style={[

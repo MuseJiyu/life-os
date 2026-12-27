@@ -18,6 +18,7 @@ export const COLUMN_DEFAULTS: Partial<
   Record<BackupTableName, Record<string, string | number>>
 > = {
   journal_entries: { title: '', tag: '' },
+  habits: { habit_group: 'daily' },
 };
 
 export function isTableOptionalForVersion(

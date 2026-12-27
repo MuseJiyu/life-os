@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
@@ -15,7 +16,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { HABIT_COLORS, HABIT_ICONS, radius, spacing, typography } from '@/theme/tokens';
 import { useHabitsStore } from '@/store/habitsStore';
 import { computeHabitStreaks } from '@/database/repositories/habitsRepo';
-import { Habit, HabitFrequency, HabitLogStatus } from '@/types';
+import { Habit, HabitFrequency, HabitGroup, HabitLogStatus } from '@/types';
 import {
   addMonths,
   currentMonthKey,
@@ -27,6 +28,7 @@ import {
 import { percentage, requireNonEmpty } from '@/utils/validation';
 
 export default function HabitsScreen() {
+  const router = useRouter();
   const { colors } = useTheme();
   const habits = useHabitsStore((s) => s.habits);
   const logs = useHabitsStore((s) => s.logs);
@@ -48,6 +50,8 @@ export default function HabitsScreen() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [frequency, setFrequency] = useState<HabitFrequency>('daily');
+  const [group, setGroup] = useState<HabitGroup>('daily');
+  const [expandedHabitId, setExpandedHabitId] = useState<string | null>(null);
   const [color, setColor] = useState(HABIT_COLORS[0]);
   const [icon, setIcon] = useState(HABIT_ICONS[0]);
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -114,6 +118,7 @@ export default function HabitsScreen() {
     setTitle('');
     setDescription('');
     setFrequency('daily');
+    setGroup('daily');
     setColor(HABIT_COLORS[0]);
     setIcon(HABIT_ICONS[0]);
     setTitleError(null);
@@ -125,6 +130,7 @@ export default function HabitsScreen() {
     setTitle(habit.title);
     setDescription(habit.description);
     setFrequency(habit.frequency);
+    setGroup(habit.group);
     setColor(habit.color);
     setIcon(habit.icon);
     setTitleError(null);
@@ -138,9 +144,9 @@ export default function HabitsScreen() {
       return;
     }
     if (editingHabit) {
-      await editHabit(editingHabit.id, { title, description, frequency, color, icon });
+      await editHabit(editingHabit.id, { title, description, frequency, group, color, icon });
     } else {
-      await addHabit({ title, description, frequency, color, icon });
+      await addHabit({ title, description, frequency, group, color, icon });
     }
     setModalOpen(false);
   };
@@ -184,6 +190,92 @@ export default function HabitsScreen() {
     } finally {
       setRefreshing(false);
     }
+  };
+
+  const renderHabitGroup = (habitGroup: HabitGroup) => {
+    const groupHabits = habits.filter((habit) => habit.group === habitGroup);
+    const label = habitGroup === 'core' ? 'Core Habits' : 'Daily Habits';
+    return (
+      <View key={habitGroup} style={styles.groupSection}>
+        <Text style={[styles.groupTitle, { color: colors.text }]}>{label}</Text>
+        {groupHabits.length === 0 ? (
+          <Text style={[styles.groupEmpty, { color: colors.textMuted }]}>
+            {habitGroup === 'core' ? 'Move a habit here to keep it front and center.' : 'No daily habits yet.'}
+          </Text>
+        ) : groupHabits.map((habit) => {
+          const status = logMap.get(`${habit.id}|${selectedDate}`) ?? null;
+          const habitHistory = logsByHabit.get(habit.id) ?? [];
+          const { currentStreak, bestStreak } = computeHabitStreaks(habitHistory, today);
+          const doneCount = habitHistory.filter((l) => l.status === 'completed').length;
+          const recCount = habitHistory.length;
+          const rate = percentage(doneCount, recCount);
+          const expanded = expandedHabitId === habit.id;
+
+          return (
+            <Card key={habit.id} style={styles.habitCard}>
+              <View style={styles.habitTop}>
+                <View style={[styles.habitIcon, { backgroundColor: `${habit.color}22` }]}>
+                  <Ionicons name={habit.icon as keyof typeof Ionicons.glyphMap} size={22} color={habit.color} />
+                </View>
+                <View style={styles.habitInfo}>
+                  <Text style={[styles.habitTitle, { color: colors.text }]}>{habit.title}</Text>
+                  {habit.description ? <Text style={[styles.habitDesc, { color: colors.textMuted }]} numberOfLines={2}>{habit.description}</Text> : null}
+                </View>
+                <Pressable onPress={() => setExpandedHabitId(expanded ? null : habit.id)} hitSlop={10} style={styles.expandButton}>
+                  <Ionicons name={expanded ? 'chevron-up' : 'ellipsis-horizontal'} size={19} color={colors.textMuted} />
+                </Pressable>
+              </View>
+
+              <View style={styles.habitMeta}>
+                <Badge label={habit.frequency.toUpperCase()} tone="neutral" />
+                <Badge label={`Streak ${currentStreak}d`} tone={currentStreak > 0 ? 'accent' : 'neutral'} />
+                <Badge label={`Best ${bestStreak}d`} tone="neutral" />
+                <Badge label={rate === null ? 'No logs' : `${rate}% (${doneCount}/${recCount})`} tone={rate !== null && rate >= 75 ? 'success' : 'neutral'} />
+              </View>
+
+              <View style={styles.statusRow}>
+                <Pressable
+                  onPress={() => void handleStatusPress(habit.id, 'completed')}
+                  style={[styles.statusBtn, {
+                    backgroundColor: status === 'completed' ? colors.accentSoft : colors.surfaceAlt,
+                    borderColor: status === 'completed' ? colors.accent : colors.border,
+                  }]}
+                >
+                  <Ionicons name="checkmark-circle" size={18} color={status === 'completed' ? colors.accent : colors.textMuted} />
+                  <Text style={[styles.statusText, { color: status === 'completed' ? colors.accent : colors.textSecondary }]}>Completed</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void handleStatusPress(habit.id, 'missed')}
+                  style={[styles.statusBtn, {
+                    backgroundColor: status === 'missed' ? colors.dangerSoft : colors.surfaceAlt,
+                    borderColor: status === 'missed' ? colors.danger : colors.border,
+                  }]}
+                >
+                  <Ionicons name="close-circle" size={18} color={status === 'missed' ? colors.danger : colors.textMuted} />
+                  <Text style={[styles.statusText, { color: status === 'missed' ? colors.danger : colors.textSecondary }]}>Missed</Text>
+                </Pressable>
+              </View>
+              {expanded ? (
+                <View style={[styles.habitQuickRow, { borderTopColor: colors.border }]}>
+                  <Pressable onPress={() => router.push('/settings')} style={styles.habitAction}>
+                    <Ionicons name="notifications-outline" size={17} color={colors.accent} />
+                    <Text style={[styles.habitActionText, { color: colors.textSecondary }]}>Reminder settings</Text>
+                  </Pressable>
+                  <Pressable onPress={() => openEdit(habit)} style={styles.habitAction}>
+                    <Ionicons name="create-outline" size={17} color={colors.accent} />
+                    <Text style={[styles.habitActionText, { color: colors.textSecondary }]}>Edit</Text>
+                  </Pressable>
+                  <Pressable onPress={() => confirmDelete(habit)} style={styles.habitAction}>
+                    <Ionicons name="trash-outline" size={17} color={colors.danger} />
+                    <Text style={[styles.habitActionText, { color: colors.danger }]}>Delete</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </Card>
+          );
+        })}
+      </View>
+    );
   };
 
   return (
@@ -301,123 +393,10 @@ export default function HabitsScreen() {
           onSecondaryAction={() => void addStarterHabits()}
         />
       ) : (
-        habits.map((habit) => {
-          const status = logMap.get(`${habit.id}|${selectedDate}`) ?? null;
-          const habitHistory = logsByHabit.get(habit.id) ?? [];
-          const { currentStreak, bestStreak } = computeHabitStreaks(habitHistory, today);
-          const doneCount = habitHistory.filter((l) => l.status === 'completed').length;
-          const recCount = habitHistory.length;
-          const rate = percentage(doneCount, recCount);
-
-          return (
-            <Card key={habit.id} style={styles.habitCard}>
-              <View style={styles.habitTop}>
-                <View
-                  style={[
-                    styles.habitIcon,
-                    { backgroundColor: `${habit.color}22` },
-                  ]}
-                >
-                  <Ionicons
-                    name={habit.icon as keyof typeof Ionicons.glyphMap}
-                    size={22}
-                    color={habit.color}
-                  />
-                </View>
-                <View style={styles.habitInfo}>
-                  <Text style={[styles.habitTitle, { color: colors.text }]}>{habit.title}</Text>
-                  {habit.description ? (
-                    <Text
-                      style={[styles.habitDesc, { color: colors.textMuted }]}
-                      numberOfLines={2}
-                    >
-                      {habit.description}
-                    </Text>
-                  ) : null}
-                </View>
-                <View style={styles.editBtns}>
-                  <Pressable onPress={() => openEdit(habit)} hitSlop={8}>
-                    <Ionicons name="create-outline" size={18} color={colors.textMuted} />
-                  </Pressable>
-                  <Pressable onPress={() => confirmDelete(habit)} hitSlop={8}>
-                    <Ionicons name="trash-outline" size={18} color={colors.danger} />
-                  </Pressable>
-                </View>
-              </View>
-
-              <View style={styles.habitMeta}>
-                <Badge label={habit.frequency.toUpperCase()} tone="neutral" />
-                <Badge
-                  label={`Streak ${currentStreak}d`}
-                  tone={currentStreak > 0 ? 'accent' : 'neutral'}
-                />
-                <Badge label={`Best ${bestStreak}d`} tone="neutral" />
-                <Badge
-                  label={rate === null ? 'No logs' : `${rate}% (${doneCount}/${recCount})`}
-                  tone={rate !== null && rate >= 75 ? 'success' : 'neutral'}
-                />
-              </View>
-
-              <View style={styles.statusRow}>
-                <Pressable
-                  onPress={() => void handleStatusPress(habit.id, 'completed')}
-                  style={[
-                    styles.statusBtn,
-                    {
-                      backgroundColor:
-                        status === 'completed' ? colors.successSoft : colors.surfaceAlt,
-                      borderColor: status === 'completed' ? colors.success : colors.border,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={18}
-                    color={status === 'completed' ? colors.success : colors.textMuted}
-                  />
-                  <Text
-                    style={[
-                      styles.statusText,
-                      {
-                        color: status === 'completed' ? colors.success : colors.textSecondary,
-                      },
-                    ]}
-                  >
-                    Completed
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => void handleStatusPress(habit.id, 'missed')}
-                  style={[
-                    styles.statusBtn,
-                    {
-                      backgroundColor:
-                        status === 'missed' ? colors.dangerSoft : colors.surfaceAlt,
-                      borderColor: status === 'missed' ? colors.danger : colors.border,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="close-circle"
-                    size={18}
-                    color={status === 'missed' ? colors.danger : colors.textMuted}
-                  />
-                  <Text
-                    style={[
-                      styles.statusText,
-                      {
-                        color: status === 'missed' ? colors.danger : colors.textSecondary,
-                      },
-                    ]}
-                  >
-                    Missed
-                  </Text>
-                </Pressable>
-              </View>
-            </Card>
-          );
-        })
+        <>
+          {renderHabitGroup('core')}
+          {renderHabitGroup('daily')}
+        </>
       )}
 
       <Text style={[styles.footnote, { color: colors.textMuted }]}>
@@ -447,6 +426,17 @@ export default function HabitsScreen() {
           onChangeText={setDescription}
           multiline
         />
+        <View style={styles.fieldBlock}>
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Group</Text>
+          <SegmentedControl
+            options={[
+              { value: 'core', label: 'Core' },
+              { value: 'daily', label: 'Daily' },
+            ]}
+            value={group}
+            onChange={setGroup}
+          />
+        </View>
         <View style={styles.fieldBlock}>
           <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Frequency</Text>
           <SegmentedControl
@@ -589,6 +579,13 @@ const styles = StyleSheet.create({
   habitCard: {
     gap: spacing.md,
   },
+  groupSection: { gap: spacing.sm },
+  groupTitle: { ...typography.h3, marginTop: spacing.xs },
+  groupEmpty: { ...typography.caption, paddingHorizontal: spacing.xs, paddingBottom: spacing.xs },
+  expandButton: { padding: 6 },
+  habitQuickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, borderTopWidth: 1, paddingTop: spacing.sm },
+  habitAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 },
+  habitActionText: { ...typography.caption },
   habitTop: {
     flexDirection: 'row',
     alignItems: 'flex-start',
