@@ -11,6 +11,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SectionHeader } from '@/components/SectionHeader';
 import { DateTimeField } from '@/components/DateTimeField';
+import { FocusTimer } from '@/components/FocusTimer';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing, typography } from '@/theme/tokens';
 import { useTasksStore } from '@/store/tasksStore';
@@ -181,7 +182,7 @@ export default function TasksScreen() {
         ) : (
           topThreeTasks.map((t) => (
             <View key={t.id} style={styles.topRow}>
-              <Pressable onPress={() => void toggleTask(t.id, !t.isCompleted)} hitSlop={6}>
+              <Pressable accessibilityRole="checkbox" accessibilityLabel={t.title} accessibilityState={{ checked: t.isCompleted }} onPress={() => void toggleTask(t.id, !t.isCompleted)} hitSlop={6} style={styles.iconButton}>
                 <Ionicons
                   name={t.isCompleted ? 'checkmark-circle' : 'ellipse-outline'}
                   size={20}
@@ -200,13 +201,15 @@ export default function TasksScreen() {
               >
                 {t.title}
               </Text>
-              <Pressable onPress={() => void handleTogglePin(t)} hitSlop={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Unpin ${t.title} from today’s top priorities`} onPress={() => void handleTogglePin(t)} hitSlop={8} style={styles.iconButton}>
                 <Ionicons name="star" size={18} color={colors.accent} />
               </Pressable>
             </View>
           ))
         )}
       </Card>
+
+      <FocusTimer />
 
       <SegmentedControl
         options={[
@@ -243,8 +246,12 @@ export default function TasksScreen() {
             <Card key={task.id} style={styles.taskCard}>
               <View style={styles.taskRow}>
                 <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={task.title}
+                  accessibilityState={{ checked: task.isCompleted }}
                   onPress={() => void toggleTask(task.id, !task.isCompleted)}
                   hitSlop={8}
+                  style={styles.iconButton}
                 >
                   <Ionicons
                     name={task.isCompleted ? 'checkmark-circle' : 'ellipse-outline'}
@@ -258,7 +265,7 @@ export default function TasksScreen() {
                     }
                   />
                 </Pressable>
-                <Pressable style={styles.taskBody} onPress={() => openEdit(task)}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Edit task: ${task.title}`} style={styles.taskBody} onPress={() => openEdit(task)}>
                   <Text
                     style={[
                       styles.taskTitle,
@@ -289,14 +296,14 @@ export default function TasksScreen() {
                   </View>
                 </Pressable>
                 <View style={styles.taskActions}>
-                  <Pressable onPress={() => void handleTogglePin(task)} hitSlop={8}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${pinned ? 'Unpin' : 'Pin'} ${task.title} ${pinned ? 'from' : 'to'} today’s top priorities`} accessibilityState={{ selected: pinned }} onPress={() => void handleTogglePin(task)} hitSlop={8} style={styles.iconButton}>
                     <Ionicons
                       name={pinned ? 'star' : 'star-outline'}
                       size={19}
                       color={pinned ? colors.accent : colors.textMuted}
                     />
                   </Pressable>
-                  <Pressable onPress={() => confirmDelete(task)} hitSlop={8}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Delete task: ${task.title}`} onPress={() => confirmDelete(task)} hitSlop={8} style={styles.iconButton}>
                     <Ionicons name="trash-outline" size={18} color={colors.danger} />
                   </Pressable>
                 </View>
@@ -395,6 +402,7 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
   dueText: { fontSize: 11, fontWeight: '500' },
   taskActions: { gap: spacing.md, alignItems: 'center', paddingTop: 2 },
+  iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   fieldBlock: { gap: 6 },
   fieldLabel: { ...typography.caption },
   pinToggle: {

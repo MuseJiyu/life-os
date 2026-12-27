@@ -97,3 +97,48 @@ export const saveAppLockEnabled = (enabled: boolean) =>
   setSetting('app_lock_enabled', enabled);
 export const saveNotificationSettings = (notifications: NotificationSettings) =>
   setSetting('notifications', notifications);
+
+export async function loadGettingStartedSeen(): Promise<boolean> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<SettingRow>(
+    'SELECT key, value FROM settings WHERE key = ?;',
+    ['getting_started_seen']
+  );
+  return row ? safeParse<boolean>(row.value, false) : false;
+}
+
+export const saveGettingStartedSeen = (seen: boolean) =>
+  setSetting('getting_started_seen', seen);
+
+export interface FocusSessionState {
+  durationMinutes: number;
+  endAtMs: number | null;
+  remainingSeconds: number;
+  ongoingNotificationId: string | null;
+  completionNotificationId: string | null;
+}
+
+export async function loadFocusSession(): Promise<FocusSessionState | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<SettingRow>(
+    'SELECT key, value FROM settings WHERE key = ?;',
+    ['focus_session']
+  );
+  if (!row) return null;
+  try {
+    const value = JSON.parse(row.value) as Partial<FocusSessionState>;
+    if (![25, 45, 60].includes(value.durationMinutes ?? 0)) return null;
+    return {
+      durationMinutes: value.durationMinutes!,
+      endAtMs: typeof value.endAtMs === 'number' ? value.endAtMs : null,
+      remainingSeconds: typeof value.remainingSeconds === 'number' ? Math.max(0, value.remainingSeconds) : 0,
+      ongoingNotificationId: typeof value.ongoingNotificationId === 'string' ? value.ongoingNotificationId : null,
+      completionNotificationId: typeof value.completionNotificationId === 'string' ? value.completionNotificationId : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export const saveFocusSession = (session: FocusSessionState | null) =>
+  setSetting('focus_session', session);

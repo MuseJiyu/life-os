@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
+import { GettingStartedGuide } from '@/components/GettingStartedGuide';
 import { Input } from '@/components/Input';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SectionHeader, SubScreenHeader } from '@/components/SectionHeader';
@@ -44,6 +45,7 @@ export default function SettingsScreen() {
   const [rateInput, setRateInput] = useState(String(settings.exchangeRateSlshPerUsd));
   const [rateError, setRateError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [gettingStartedOpen, setGettingStartedOpen] = useState(false);
 
   const [quranTime, setQuranTime] = useState(settings.notifications.quranReminderTime);
   const [habitsTime, setHabitsTime] = useState(settings.notifications.habitsReminderTime);
@@ -169,7 +171,7 @@ export default function SettingsScreen() {
 
       Alert.alert(
         'Restore backup?',
-        `This backup contains ${picked.totalRecords} records (exported ${picked.payload.exportedAt.slice(0, 10)}). Restoring will replace all current device data.`,
+        `Backup version ${picked.payload.schemaVersion}, exported ${picked.payload.exportedAt.slice(0, 10)} · ${picked.totalRecords} total records\n${picked.counts.habits} habits · ${picked.counts.transactions} transactions · ${picked.counts.savingsGoals} savings goals · ${picked.counts.tasks} tasks · ${picked.counts.journalEntries} journal entries\n\nRestore replaces your records and preferences. This phone’s biometric lock and active focus session stay unchanged.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -179,6 +181,17 @@ export default function SettingsScreen() {
               try {
                 await restoreBackupPayload(picked.payload);
                 await refreshAllStores();
+                let reminderSyncFailed = false;
+                try {
+                  const reminderResult = await syncLocalReminders(useSettingsStore.getState().settings.notifications);
+                  reminderSyncFailed = !reminderResult.granted;
+                } catch {
+                  reminderSyncFailed = true;
+                }
+                if (reminderSyncFailed) {
+                  Alert.alert('Restored', 'Your data was restored, but local reminders could not be updated. Check notification permission and reminder settings.');
+                  return;
+                }
                 Alert.alert('Restored', 'Your backup has been restored successfully.');
               } catch (e) {
                 Alert.alert('Restore failed', e instanceof Error ? e.message : 'Database error.');
@@ -263,6 +276,17 @@ export default function SettingsScreen() {
         onBack={() => router.back()}
       />
 
+      <SectionHeader title="Getting Started" />
+      <Card style={styles.card}>
+        <Text style={[styles.switchSub, { color: colors.textSecondary }]}>Reopen the short guide to review the main sections or jump to your first entry.</Text>
+        <Button label="Open Getting Started Guide" icon="help-circle-outline" variant="secondary" onPress={() => setGettingStartedOpen(true)} fullWidth />
+      </Card>
+
+      <GettingStartedGuide
+        visible={gettingStartedOpen}
+        onClose={() => setGettingStartedOpen(false)}
+      />
+
       {/* Theme */}
       <SectionHeader title="Appearance" />
       <Card style={styles.card}>
@@ -285,6 +309,9 @@ export default function SettingsScreen() {
             <Text style={[styles.switchSub, { color: colors.textMuted }]}>Require your device biometrics when LIFE OS opens or returns from the background.</Text>
           </View>
           <Switch
+            accessibilityRole="switch"
+            accessibilityLabel="Biometric app lock"
+            accessibilityState={{ checked: settings.appLockEnabled }}
             value={settings.appLockEnabled}
             onValueChange={(value) => void handleAppLockChange(value)}
             trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }}
@@ -330,6 +357,9 @@ export default function SettingsScreen() {
             </Text>
           </View>
           <Switch
+            accessibilityRole="switch"
+            accessibilityLabel="Prayer reminders"
+            accessibilityState={{ checked: settings.notifications.prayerRemindersEnabled }}
             value={settings.notifications.prayerRemindersEnabled}
             onValueChange={(v) =>
               void handleSyncReminders({ ...settings.notifications, prayerRemindersEnabled: v })
@@ -357,6 +387,9 @@ export default function SettingsScreen() {
             <Text style={[styles.switchSub, { color: colors.textMuted }]}>Daily reminder (HH:mm)</Text>
           </View>
           <Switch
+            accessibilityRole="switch"
+            accessibilityLabel="Quran reading reminder"
+            accessibilityState={{ checked: settings.notifications.quranReminderEnabled }}
             value={settings.notifications.quranReminderEnabled}
             onValueChange={(v) =>
               void handleSyncReminders({ ...settings.notifications, quranReminderEnabled: v })
@@ -377,6 +410,9 @@ export default function SettingsScreen() {
             <Text style={[styles.switchSub, { color: colors.textMuted }]}>Daily reminder (HH:mm)</Text>
           </View>
           <Switch
+            accessibilityRole="switch"
+            accessibilityLabel="Habits check-in reminder"
+            accessibilityState={{ checked: settings.notifications.habitsReminderEnabled }}
             value={settings.notifications.habitsReminderEnabled}
             onValueChange={(v) =>
               void handleSyncReminders({ ...settings.notifications, habitsReminderEnabled: v })
@@ -397,6 +433,9 @@ export default function SettingsScreen() {
             <Text style={[styles.switchSub, { color: colors.textMuted }]}>Journal prompt reminder</Text>
           </View>
           <Switch
+            accessibilityRole="switch"
+            accessibilityLabel="Evening reflection reminder"
+            accessibilityState={{ checked: settings.notifications.reflectionReminderEnabled }}
             value={settings.notifications.reflectionReminderEnabled}
             onValueChange={(v) =>
               void handleSyncReminders({ ...settings.notifications, reflectionReminderEnabled: v })
@@ -435,6 +474,7 @@ export default function SettingsScreen() {
       {/* Backup & Export */}
       <SectionHeader title="Backup, Restore & Export" />
       <Card style={styles.card}>
+        <Text style={[styles.switchSub, { color: colors.textSecondary }]}>A JSON backup includes your records and app preferences. It is not encrypted, so save it somewhere you trust. Restoring replaces the app’s current records.</Text>
         <Button
           label="Export Full JSON Backup"
           icon="cloud-download-outline"

@@ -518,6 +518,50 @@ export async function getCurrencySummary(
   };
 }
 
+export interface CurrencyPeriodSummary {
+  currency: CurrencyCode;
+  incomeMinor: number;
+  expenseMinor: number;
+  netMinor: number;
+  savingsRate: number | null;
+  totalSavingsGoalsMinor: number;
+  totalSavedMinor: number;
+}
+
+export async function getCurrencyPeriodSummary(
+  currency: CurrencyCode,
+  startDate: string,
+  endDate: string
+): Promise<CurrencyPeriodSummary> {
+  const db = await getDatabase();
+  const [periodRow, goalRow] = await Promise.all([
+    db.getFirstAsync<{ inc: number | null; exp: number | null }>(
+      `SELECT
+         SUM(CASE WHEN type = 'income' THEN amount_minor ELSE 0 END) AS inc,
+         SUM(CASE WHEN type = 'expense' THEN amount_minor ELSE 0 END) AS exp
+       FROM transactions WHERE currency = ? AND date >= ? AND date <= ?;`,
+      [currency, startDate, endDate]
+    ),
+    db.getFirstAsync<{ target: number | null; saved: number | null }>(
+      `SELECT SUM(target_minor) AS target, SUM(current_minor) AS saved
+       FROM savings_goals WHERE currency = ?;`,
+      [currency]
+    ),
+  ]);
+  const incomeMinor = periodRow?.inc ?? 0;
+  const expenseMinor = periodRow?.exp ?? 0;
+  const netMinor = incomeMinor - expenseMinor;
+  return {
+    currency,
+    incomeMinor,
+    expenseMinor,
+    netMinor,
+    savingsRate: incomeMinor > 0 ? Math.round((netMinor / incomeMinor) * 100) : null,
+    totalSavingsGoalsMinor: goalRow?.target ?? 0,
+    totalSavedMinor: goalRow?.saved ?? 0,
+  };
+}
+
 export async function getSpendingByCategory(
   currency: CurrencyCode,
   monthKey: string

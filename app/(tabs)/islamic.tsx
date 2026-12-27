@@ -293,8 +293,11 @@ export default function IslamicScreen() {
                     : settings.notifications.prayerTimes[prayer]}
                 </Text>
               </View>
-              <View style={styles.prayerActions}>
+              <View accessibilityRole="radiogroup" accessibilityLabel={`${PRAYER_LABELS[prayer]} prayer status`} style={styles.prayerActions}>
                 <Pressable
+                  accessibilityRole="radio"
+                  accessibilityLabel={`Mark ${PRAYER_LABELS[prayer]} prayed`}
+                  accessibilityState={{ checked: status === 'prayed' }}
                   onPress={() => void handlePrayerTap(prayer, 'prayed')}
                   style={[
                     styles.pillBtn,
@@ -320,6 +323,9 @@ export default function IslamicScreen() {
                   </Text>
                 </Pressable>
                 <Pressable
+                  accessibilityRole="radio"
+                  accessibilityLabel={`Mark ${PRAYER_LABELS[prayer]} missed`}
+                  accessibilityState={{ checked: status === 'missed' }}
                   onPress={() => void handlePrayerTap(prayer, 'missed')}
                   style={[
                     styles.pillBtn,
@@ -386,7 +392,7 @@ export default function IslamicScreen() {
           <View style={styles.sessionInfo}>
             <Text style={[styles.sessionTitle, { color: colors.text }]}>Overall Khatmah</Text>
             <Text style={[styles.sessionMeta, { color: colors.textMuted }]}>
-              {settings.quranKhatmahPages} / 604 pages · {Math.floor((settings.quranKhatmahPages / 604) * 30)} of 30 Juz
+              {settings.quranKhatmahPages} / 604 pages · ≈ {((settings.quranKhatmahPages / 604) * 30).toFixed(1)} Juz equivalent
             </Text>
           </View>
           <Button
@@ -593,6 +599,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   pillBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

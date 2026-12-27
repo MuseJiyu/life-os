@@ -53,6 +53,7 @@ export default function DecisionsListScreen() {
         subtitle="Think clearly, review outcomes"
         onBack={() => router.back()}
         rightIcon="add"
+        rightAccessibilityLabel="Add decision"
         onRightPress={() => router.push('/decisions/new')}
       />
 

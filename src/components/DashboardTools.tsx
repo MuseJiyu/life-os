@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -53,12 +53,6 @@ function DayRing({ progress, color, muted }: { progress: number | null; color: s
   );
 }
 
-function MinuteLabel({ seconds }: { seconds: number }) {
-  const minutes = Math.floor(seconds / 60);
-  const remaining = seconds % 60;
-  return <Text>{`${String(minutes).padStart(2, '0')}:${String(remaining).padStart(2, '0')}`}</Text>;
-}
-
 export function DashboardTools({
   habits,
   tasks,
@@ -66,8 +60,7 @@ export function DashboardTools({
   openDecisionsCount,
   quickAddOpen,
   onCloseQuickAdd,
-  onLogHabit,
-  onCompleteTask,
+  view = 'home',
 }: {
   habits: ReturnType<typeof useHabitsStore.getState>['habits'];
   tasks: Task[];
@@ -75,8 +68,7 @@ export function DashboardTools({
   openDecisionsCount: number;
   quickAddOpen: boolean;
   onCloseQuickAdd: () => void;
-  onLogHabit: (habitId: string) => Promise<void>;
-  onCompleteTask: (taskId: string) => Promise<void>;
+  view?: 'home' | 'calendar';
 }) {
   const router = useRouter();
   const { colors } = useTheme();
@@ -95,23 +87,10 @@ export function DashboardTools({
   const addTask = useTasksStore((state) => state.addTask);
   const addQuranSession = useIslamicStore((state) => state.addQuranSession);
   const defaultCurrency = useSettingsStore((state) => state.settings.defaultCurrency);
-  const [duration, setDuration] = useState(25);
-  const [remaining, setRemaining] = useState(25 * 60);
-  const remainingRef = useRef(25 * 60);
-  const [running, setRunning] = useState(false);
-  const [linkedTask, setLinkedTask] = useState<string | null>(null);
-  const [linkedHabit, setLinkedHabit] = useState<string | null>(null);
   const today = todayKey();
 
-  const finishFocus = useCallback(async () => {
-    if (linkedHabit) await onLogHabit(linkedHabit);
-    if (linkedTask) await onCompleteTask(linkedTask);
-    Alert.alert('Focus session complete', linkedHabit || linkedTask
-      ? 'Your selected habit or task has been marked complete.'
-      : 'Nice work. Your focus session is recorded on this screen.');
-  }, [linkedHabit, linkedTask, onLogHabit, onCompleteTask]);
-
   useEffect(() => {
+    if (view !== 'calendar') return;
     let active = true;
     const days = getMonthDays(monthKey);
     const start = days[0];
@@ -130,22 +109,7 @@ export function DashboardTools({
       }
     });
     return () => { active = false; };
-  }, [monthKey]);
-
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => {
-      const next = Math.max(0, remainingRef.current - 1);
-      remainingRef.current = next;
-      setRemaining(next);
-      if (next === 0) {
-        clearInterval(timer);
-        setRunning(false);
-        void finishFocus();
-      }
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [running, finishFocus]);
+  }, [monthKey, view]);
 
   const days = getMonthDays(monthKey);
   const cells: (string | null)[] = [...Array.from({ length: getFirstWeekdayOfMonth(monthKey) }, () => null), ...days];
@@ -184,7 +148,9 @@ export function DashboardTools({
     route: '/habits' | '/decisions' | '/tasks' | `/journal/${string}`;
   };
   const suggestions: Suggestion[] = [];
-  if (habits.length > habitLogs.filter((log) => log.date === today).length) {
+  const dailyHabitIds = new Set(habits.filter((habit) => habit.frequency === 'daily').map((habit) => habit.id));
+  const dailyHabitsLogged = habitLogs.filter((log) => log.date === today && dailyHabitIds.has(log.habitId)).length;
+  if (dailyHabitIds.size > dailyHabitsLogged) {
     suggestions.push({
       icon: 'checkmark-circle-outline',
       text: 'Some habits are still unrecorded today.',
@@ -212,13 +178,6 @@ export function DashboardTools({
       route: '/tasks',
     });
   }
-
-  const chooseDuration = (minutes: number) => {
-    if (running) return;
-    setDuration(minutes);
-    setRemaining(minutes * 60);
-    remainingRef.current = minutes * 60;
-  };
 
   const resetQuickAction = () => {
     setQuickAction(null);
@@ -263,7 +222,8 @@ export function DashboardTools({
 
   return (
     <View>
-      <SectionHeader title="Month at a glance" />
+      {view === 'calendar' ? <>
+      <SectionHeader title="Monthly activity" />
       <Card>
         <View style={styles.monthHeader}>
           <Pressable accessibilityLabel="Previous month" onPress={() => {
@@ -319,7 +279,9 @@ export function DashboardTools({
           </Text>
         </View>
       </Card>
+      </> : null}
 
+      {view === 'home' ? <>
       <SectionHeader title="Offline suggestions" />
       <Card style={styles.suggestionsCard}>
         {suggestions.map((item) => (
@@ -332,64 +294,6 @@ export function DashboardTools({
         {suggestions.length === 0 && (
           <Text style={[styles.detailText, { color: colors.textMuted }]}>No suggestions right now.</Text>
         )}
-      </Card>
-
-      <SectionHeader title="Focus timer" />
-      <Card style={styles.focusCard}>
-        <View style={styles.durationRow}>
-          {[25, 45, 60].map((minutes) => (
-            <Pressable key={minutes} onPress={() => chooseDuration(minutes)} style={[
-              styles.durationButton,
-              { borderColor: duration === minutes ? colors.accent : colors.border, backgroundColor: duration === minutes ? colors.accentSoft : colors.surfaceAlt },
-            ]}>
-              <Text style={[styles.durationText, { color: duration === minutes ? colors.accent : colors.textSecondary }]}>{minutes} min</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text style={[styles.timer, { color: colors.text }]}><MinuteLabel seconds={remaining} /></Text>
-        <Text style={[styles.timerHint, { color: colors.textMuted }]}>Choose an optional completion below.</Text>
-        {habits.length > 0 && (
-          <View style={styles.linkRow}>
-            <Text style={[styles.linkLabel, { color: colors.textMuted }]}>Habit</Text>
-            {habits.slice(0, 3).map((habit) => (
-              <Pressable key={habit.id} onPress={() => setLinkedHabit(linkedHabit === habit.id ? null : habit.id)} style={[
-                styles.linkChip,
-                { borderColor: linkedHabit === habit.id ? colors.accent : colors.border },
-              ]}>
-                <Text numberOfLines={1} style={[styles.linkChipText, { color: linkedHabit === habit.id ? colors.accent : colors.textSecondary }]}>{habit.title}</Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-        {tasks.filter((task) => !task.isCompleted).length > 0 && (
-          <View style={styles.linkRow}>
-            <Text style={[styles.linkLabel, { color: colors.textMuted }]}>Task</Text>
-            {tasks.filter((task) => !task.isCompleted).slice(0, 3).map((task) => (
-              <Pressable key={task.id} onPress={() => setLinkedTask(linkedTask === task.id ? null : task.id)} style={[
-                styles.linkChip,
-                { borderColor: linkedTask === task.id ? colors.accent : colors.border },
-              ]}>
-                <Text numberOfLines={1} style={[styles.linkChipText, { color: linkedTask === task.id ? colors.accent : colors.textSecondary }]}>{task.title}</Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-        <Pressable onPress={() => {
-          if (running) setRunning(false);
-          else {
-            if (remaining <= 0) {
-              remainingRef.current = duration * 60;
-              setRemaining(duration * 60);
-            }
-            setRunning(true);
-          }
-        }} style={[styles.timerButton, { backgroundColor: colors.accent }]}>
-          <Ionicons name={running ? 'pause' : 'play'} size={18} color={colors.accentText} />
-          <Text style={[styles.timerButtonText, { color: colors.accentText }]}>{running ? 'Pause' : remaining === duration * 60 ? 'Start focus' : 'Resume'}</Text>
-        </Pressable>
-        <Pressable onPress={() => { setRunning(false); remainingRef.current = duration * 60; setRemaining(duration * 60); }} style={styles.resetButton}>
-          <Text style={[styles.resetText, { color: colors.textMuted }]}>Reset</Text>
-        </Pressable>
       </Card>
 
       <ModalSheet visible={quickAddOpen} title={quickAction ? 'Quick add' : 'Quick add'} onClose={() => { resetQuickAction(); onCloseQuickAdd(); }}>
@@ -445,6 +349,7 @@ export function DashboardTools({
           </>
         )}
       </ModalSheet>
+      </> : null}
     </View>
   );
 }
@@ -463,20 +368,7 @@ const styles = StyleSheet.create({
   suggestionsCard: { gap: 2 },
   suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   suggestionText: { ...typography.body, flex: 1 },
-  focusCard: { alignItems: 'center', gap: spacing.sm },
-  durationRow: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
-  durationButton: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderWidth: 1, borderRadius: radius.pill },
   durationText: { ...typography.caption },
-  timer: { fontSize: 42, lineHeight: 52, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  timerHint: { ...typography.caption },
-  linkRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, alignSelf: 'stretch' },
-  linkLabel: { ...typography.micro, width: 40 },
-  linkChip: { maxWidth: 150, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 5 },
-  linkChipText: { ...typography.caption },
-  timerButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radius.pill, paddingHorizontal: spacing.xl, paddingVertical: spacing.md, alignSelf: 'stretch' },
-  timerButtonText: { ...typography.bodyMedium },
-  resetButton: { padding: 4 },
-  resetText: { ...typography.caption },
   quickHint: { ...typography.body },
   currencyPicker: { flexDirection: 'row', gap: spacing.sm },
   currencyChoice: { flex: 1, alignItems: 'center', padding: spacing.sm, borderWidth: 1, borderRadius: radius.md },

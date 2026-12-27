@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,8 +13,29 @@ export default function TabsLayout() {
   const atmosphere = isDark ? DARK_ATMOSPHERE : LIGHT_ATMOSPHERE;
   const domainTab = (mood: DomainMood) => ({
     tabBarActiveTintColor: atmosphere[mood].accent,
-    tabBarActiveBackgroundColor: atmosphere[mood].glow,
   });
+  const tabIcon = (
+    mood: DomainMood,
+    focused: boolean,
+    size: number,
+    activeIcon: keyof typeof Ionicons.glyphMap,
+    inactiveIcon: keyof typeof Ionicons.glyphMap
+  ) => (
+    <View
+      style={[
+        styles.iconPill,
+        {
+          backgroundColor: focused ? atmosphere[mood].glow : 'transparent',
+        },
+      ]}
+    >
+      <Ionicons
+        name={focused ? activeIcon : inactiveIcon}
+        size={size - 2}
+        color={focused ? atmosphere[mood].accent : colors.textMuted}
+      />
+    </View>
+  );
 
   return (
     <Tabs
@@ -50,7 +71,7 @@ export default function TabsLayout() {
           fontSize: 10.5,
           fontWeight: '600',
         },
-        tabBarItemStyle: styles.tabItem,
+          tabBarItemStyle: styles.tabItem,
         sceneStyle: {
           backgroundColor: colors.background,
         },
@@ -60,65 +81,40 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons
-              name={focused ? 'grid' : 'grid-outline'}
-              size={size - 3}
-              color={typeof color === 'string' ? color : colors.accent}
-            />
-          ),
+          ...domainTab('dashboard'),
+          tabBarIcon: ({ focused, size }) => tabIcon('dashboard', focused, size, 'grid', 'grid-outline'),
         }}
       />
       <Tabs.Screen
         name="habits"
         options={{
           title: 'Habits',
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons
-              name={focused ? 'flame' : 'flame-outline'}
-              size={size - 2}
-              color={typeof color === 'string' ? color : colors.accent}
-            />
-          ),
+          ...domainTab('habits'),
+          tabBarIcon: ({ focused, size }) => tabIcon('habits', focused, size, 'flame', 'flame-outline'),
         }}
       />
       <Tabs.Screen
         name="finance"
         options={{
           title: 'Money',
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons
-              name={focused ? 'wallet' : 'wallet-outline'}
-              size={size - 2}
-              color={typeof color === 'string' ? color : colors.accent}
-            />
-          ),
+          ...domainTab('finance'),
+          tabBarIcon: ({ focused, size }) => tabIcon('finance', focused, size, 'wallet', 'wallet-outline'),
         }}
       />
       <Tabs.Screen
         name="islamic"
         options={{
           title: 'Islamic',
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons
-              name={focused ? 'moon' : 'moon-outline'}
-              size={size - 3}
-              color={typeof color === 'string' ? color : colors.accent}
-            />
-          ),
+          ...domainTab('islamic'),
+          tabBarIcon: ({ focused, size }) => tabIcon('islamic', focused, size, 'moon', 'moon-outline'),
         }}
       />
       <Tabs.Screen
         name="tasks"
         options={{
           title: 'Tasks',
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons
-              name={focused ? 'checkbox' : 'checkbox-outline'}
-              size={size - 2}
-              color={typeof color === 'string' ? color : colors.accent}
-            />
-          ),
+          ...domainTab('tasks'),
+          tabBarIcon: ({ focused, size }) => tabIcon('tasks', focused, size, 'checkbox', 'checkbox-outline'),
         }}
       />
     </Tabs>
@@ -127,8 +123,16 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabItem: {
-    borderRadius: 20,
+    borderRadius: 999,
+    overflow: 'hidden',
     marginHorizontal: 2,
     marginVertical: 2,
+  },
+  iconPill: {
+    width: 42,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

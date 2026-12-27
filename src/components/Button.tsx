@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
@@ -28,6 +29,11 @@ export function Button({
   fullWidth = false,
 }: ButtonProps) {
   const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const pressScale = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pressScale.get() }],
+  }));
 
   const bg =
     variant === 'primary'
@@ -67,44 +73,57 @@ export function Button({
   const fontSize = size === 'sm' ? 13 : size === 'lg' ? 16 : 14;
 
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled || loading}
-      style={({ pressed }) => [
-        styles.button,
-        {
-          backgroundColor: bg,
-          borderColor,
-          borderWidth: variant === 'ghost' ? 0 : 1,
-          paddingVertical: verticalPad,
-          paddingHorizontal: horizontalPad,
-          opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
-          alignSelf: fullWidth ? 'stretch' : 'auto',
-        },
-        style,
-      ]}
-    >
-      {loading ? (
-        <ActivityIndicator size="small" color={fg} />
-      ) : (
-        <>
-          {icon ? <Ionicons name={icon} size={fontSize + 3} color={fg} /> : null}
-          <Text style={[styles.label, { color: fg, fontSize }]}>{label}</Text>
-        </>
-      )}
-    </Pressable>
+    <Animated.View style={[animatedStyle, fullWidth && styles.fullWidth]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: disabled || loading, busy: loading }}
+        onPress={onPress}
+        onPressIn={() =>
+          pressScale.set(reduceMotion || disabled || loading ? 1 : withSpring(0.975, { damping: 17, stiffness: 260 }))
+        }
+        onPressOut={() => pressScale.set(reduceMotion ? 1 : withSpring(1, { damping: 17, stiffness: 260 }))}
+        disabled={disabled || loading}
+        style={({ pressed }) => [
+          styles.button,
+          {
+            backgroundColor: bg,
+            borderColor,
+            borderWidth: variant === 'ghost' ? 0 : 1,
+            paddingVertical: verticalPad,
+            paddingHorizontal: horizontalPad,
+            opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
+            alignSelf: fullWidth ? 'stretch' : 'auto',
+          },
+          style,
+        ]}
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color={fg} />
+        ) : (
+          <>
+            {icon ? <Ionicons name={icon} size={fontSize + 3} color={fg} /> : null}
+            <Text style={[styles.label, { color: fg, fontSize }]}>{label}</Text>
+          </>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
+    minHeight: 44,
     borderRadius: radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs + 2,
   },
+  fullWidth: { alignSelf: 'stretch' },
   label: {
     fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'center',
   },
 });

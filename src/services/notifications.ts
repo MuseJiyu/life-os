@@ -1,9 +1,16 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { NotificationSettings, PRAYER_LABELS, PRAYER_ORDER } from '@/types';
 import { isValidTimeHHMM } from '@/utils/dates';
 
 const ANDROID_CHANNEL_ID = 'life-os-reminders';
+const LEGACY_REMINDER_TITLES = new Set([
+  ...Object.values(PRAYER_LABELS).map((label) => `${label} Reminder`),
+  'Quran Reading',
+  'Daily Habits Check-In',
+  'Evening Reflection',
+]);
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -20,7 +27,7 @@ export async function ensureNotificationPermissions(): Promise<boolean> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
       name: 'LIFE OS Reminders',
-      importance: Notifications.AndroidImportance.DEFAULT,
+      importance: AndroidImportance.DEFAULT,
       vibrationPattern: [0, 200, 150, 200],
       lightColor: '#00BFFF',
     });
@@ -56,7 +63,13 @@ export async function syncLocalReminders(
     settings.reflectionReminderEnabled ||
     settings.habitsReminderEnabled;
 
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  for (const item of scheduled) {
+    const content = item.content;
+    const isLifeOsReminder = content.data?.lifeOsReminder === true ||
+      (typeof content.title === 'string' && LEGACY_REMINDER_TITLES.has(content.title));
+    if (isLifeOsReminder) await Notifications.cancelScheduledNotificationAsync(item.identifier);
+  }
 
   if (!anyEnabled) {
     return { granted: true, scheduledCount: 0 };
@@ -77,6 +90,7 @@ export async function syncLocalReminders(
         title,
         body,
         sound: true,
+        data: { lifeOsReminder: true },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,

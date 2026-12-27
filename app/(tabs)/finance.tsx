@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -28,6 +28,7 @@ import {
 import {
   estimateEquivalentMinor,
   formatMoney,
+  formatSavingsRate,
   minorToInputString,
   parseAmountToMinor,
 } from '@/utils/currency';
@@ -35,6 +36,7 @@ import { requireNonEmpty } from '@/utils/validation';
 
 export default function FinanceScreen() {
   const { colors } = useTheme();
+  const compact = useWindowDimensions().width < 370;
   const settings = useSettingsStore((s) => s.settings);
 
   const categories = useFinanceStore((s) => s.categories);
@@ -163,6 +165,20 @@ export default function FinanceScreen() {
     setTxnError(null);
     setSaveAsTemplate(false);
     setTxnModalOpen(true);
+  };
+
+  const openCreateTemplate = () => {
+    openAddTxn('expense');
+    setSaveAsTemplate(true);
+  };
+
+  const openCreateGoal = () => {
+    setGoalTitle('');
+    setGoalTarget('');
+    setGoalDeadline('');
+    setGoalNote('');
+    setGoalError(null);
+    setGoalModalOpen(true);
   };
 
   const openEditTxn = (txn: Transaction) => {
@@ -395,15 +411,21 @@ export default function FinanceScreen() {
 
       {/* Balance Hero */}
       <Card style={styles.balanceCard}>
-        <View style={styles.balanceTop}>
+      <View style={[styles.balanceTop, compact && styles.balanceTopCompact]}>
           <Text style={[styles.kicker, { color: colors.textMuted }]}>
             TOTAL {currency === 'USD' ? 'USD' : 'SL.SH'} BALANCE
           </Text>
           <View style={styles.balanceBadges}>
             <Badge label={currency === 'USD' ? 'USD ($)' : 'Sl.Sh'} tone="accent" />
             <Badge
-              label={activeSummary.monthSavingsRate === null ? 'Savings —' : `Savings ${activeSummary.monthSavingsRate}%`}
-              tone={activeSummary.monthSavingsRate !== null && activeSummary.monthSavingsRate > 0 ? 'success' : 'neutral'}
+              label={formatSavingsRate(activeSummary.monthSavingsRate)}
+              tone={
+                activeSummary.monthSavingsRate === null || activeSummary.monthSavingsRate === 0
+                  ? 'neutral'
+                  : activeSummary.monthSavingsRate < 0
+                    ? 'danger'
+                    : 'success'
+              }
             />
           </View>
         </View>
@@ -420,7 +442,7 @@ export default function FinanceScreen() {
 
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-        <View style={styles.cashflowRow}>
+        <View style={[styles.cashflowRow, compact && styles.cashflowColumn]}>
           <View style={styles.cfCol}>
             <Text style={[styles.cfLabel, { color: colors.textMuted }]}>Month Income</Text>
             <Text style={[styles.cfVal, { color: colors.success }]}>
@@ -448,6 +470,9 @@ export default function FinanceScreen() {
             Show manual rate estimate (never mixes balances)
           </Text>
           <Switch
+            accessibilityRole="switch"
+            accessibilityLabel="Show manual currency estimate"
+            accessibilityState={{ checked: showEstimate }}
             value={showEstimate}
             onValueChange={setShowEstimate}
             trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }}
@@ -480,7 +505,7 @@ export default function FinanceScreen() {
         options={[
           { value: 'overview', label: 'Charts' },
           { value: 'history', label: `History (${activeTransactions.length})` },
-          { value: 'savings', label: `Goals (${activeGoals.length})` },
+          { value: 'savings', label: `Savings (${activeGoals.length})` },
           { value: 'templates', label: `Templates (${activeTemplates.length})` },
         ]}
         value={section}
@@ -491,7 +516,7 @@ export default function FinanceScreen() {
         <>
           <Card style={styles.chartCard}>
             <SectionHeader title={`Balance Trend · ${currency} · 6 months`} />
-            <BalanceTrendChart data={activeTrend} color={currency === 'USD' ? colors.accent : colors.success} />
+            <BalanceTrendChart data={activeTrend} currency={currency} color={currency === 'USD' ? colors.accent : colors.success} />
           </Card>
 
           <Card style={styles.chartCard}>
@@ -505,7 +530,8 @@ export default function FinanceScreen() {
               </Text>
             ) : activeBudgets.map((budget) => {
               const spent = activeSpending.find((row) => row.categoryName === budget.categoryName)?.totalMinor ?? 0;
-              const ratio = Math.min(1, spent / budget.limitMinor);
+              const usedRatio = spent / budget.limitMinor;
+              const ratio = Math.max(0, Math.min(1, usedRatio));
               return (
                 <View key={budget.id} style={styles.budgetRow}>
                   <View style={styles.spendHead}>
@@ -515,7 +541,7 @@ export default function FinanceScreen() {
                     </Pressable>
                   </View>
                   <Text style={[styles.spendAmt, { color: spent > budget.limitMinor ? colors.danger : colors.textSecondary }]}>
-                    {formatMoney(spent, currency)} of {formatMoney(budget.limitMinor, currency)}
+                    {formatMoney(spent, currency)} of {formatMoney(budget.limitMinor, currency)} · {Math.round(usedRatio * 100)}% used
                   </Text>
                   <ProgressBar progress={ratio} color={spent > budget.limitMinor ? colors.danger : budget.categoryColor ?? colors.accent} height={8} />
                 </View>
@@ -627,7 +653,7 @@ export default function FinanceScreen() {
               title={`No ${currency} templates yet`}
               description="Save a transaction as a template to log it again with one tap."
               actionLabel="Create Template"
-              onAction={() => openAddTxn('expense')}
+              onAction={openCreateTemplate}
             />
           ) : activeTemplates.map((template) => (
             <Card key={template.id} style={styles.goalCard}>
@@ -654,14 +680,7 @@ export default function FinanceScreen() {
             label={`New ${currency} Savings Goal`}
             icon="add-circle-outline"
             variant="secondary"
-            onPress={() => {
-              setGoalTitle('');
-              setGoalTarget('');
-              setGoalDeadline('');
-              setGoalNote('');
-              setGoalError(null);
-              setGoalModalOpen(true);
-            }}
+            onPress={openCreateGoal}
             fullWidth
           />
           {activeGoals.length === 0 ? (
@@ -669,10 +688,12 @@ export default function FinanceScreen() {
               icon="shield-checkmark-outline"
               title={`No ${currency} savings goals yet`}
               description="Set clear targets for emergency funds, university, or projects."
+              actionLabel="Create Savings Goal"
+              onAction={openCreateGoal}
             />
           ) : (
             activeGoals.map((goal) => {
-              const pct = Math.min(100, Math.round((goal.currentMinor / goal.targetMinor) * 100));
+              const pct = Math.max(0, Math.min(100, Math.round((goal.currentMinor / goal.targetMinor) * 100)));
               return (
                 <Card key={goal.id} style={styles.goalCard}>
                   <View style={styles.goalTop}>
@@ -827,6 +848,9 @@ export default function FinanceScreen() {
               <Text style={[styles.goalMeta, { color: colors.textMuted }]}>Keep this amount, currency, and category for quick reuse.</Text>
             </View>
             <Switch
+              accessibilityRole="switch"
+              accessibilityLabel="Save transaction as a recurring template"
+              accessibilityState={{ checked: saveAsTemplate }}
               value={saveAsTemplate}
               onValueChange={setSaveAsTemplate}
               trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }}
@@ -966,12 +990,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  balanceTopCompact: { flexDirection: 'column', alignItems: 'flex-start' },
   balanceBadges: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   kicker: { ...typography.micro, letterSpacing: 0.9 },
   balanceVal: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
   estimateText: { ...typography.caption },
   divider: { height: 1 },
   cashflowRow: { flexDirection: 'row', gap: spacing.sm },
+  cashflowColumn: { flexDirection: 'column' },
   cfCol: { flex: 1, gap: 2 },
   cfLabel: { fontSize: 11 },
   cfVal: { fontSize: 14, fontWeight: '700' },
@@ -1019,6 +1045,9 @@ const styles = StyleSheet.create({
   fieldLabel: { ...typography.caption },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
     borderRadius: radius.pill,
     paddingHorizontal: 10,

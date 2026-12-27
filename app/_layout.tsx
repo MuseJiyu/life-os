@@ -26,7 +26,9 @@ function RootNavigator() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
-          animation: 'slide_from_right',
+          animation: 'fade_from_bottom',
+          animationDuration: 360,
+          animationMatchesGesture: true,
         }}
       >
         <Stack.Screen name="(tabs)" />

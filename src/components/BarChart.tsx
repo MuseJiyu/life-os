@@ -15,6 +15,10 @@ export function ProgressBar({ progress, color, height = 8 }: ProgressBarProps) {
 
   return (
     <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={progress === null ? 'Progress not recorded' : `Progress ${Math.round(clamped * 100)} percent`}
+      accessibilityValue={progress === null ? undefined : { min: 0, max: 100, now: Math.round(clamped * 100) }}
       style={[
         styles.track,
         {
@@ -70,7 +74,7 @@ export function MiniBarChart({
       {data.map((d, idx) => {
         const barH = d.value > 0 ? Math.max(4, Math.round((d.value / maxVal) * maxBarHeight)) : 3;
         return (
-          <View key={`${d.label}-${idx}`} style={styles.barCol}>
+          <View key={`${d.label}-${idx}`} accessible accessibilityRole="image" accessibilityLabel={`${d.label}: ${d.value}`} style={styles.barCol}>
             <View style={[styles.barWrap, { height: maxBarHeight }]}>
               <View
                 style={[

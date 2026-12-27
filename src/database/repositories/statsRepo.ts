@@ -1,10 +1,10 @@
 import { listHabits, listHabitLogsInRange } from './habitsRepo';
 import { listPrayerLogsInRange, listQuranSessionsInRange } from './islamicRepo';
 import { listTasks } from './tasksRepo';
-import { getCurrencySummary } from './financeRepo';
-import { CurrencySummary } from '@/types';
-import { addDays, monthKeyOf, todayKey } from '@/utils/dates';
+import { CurrencyPeriodSummary, getCurrencyPeriodSummary } from './financeRepo';
+import { addDays, toDateKey, todayKey } from '@/utils/dates';
 import { percentage } from '@/utils/validation';
+import { expectedHabitOccurrences } from '@/utils/habits';
 
 export interface RangeStats {
   period: 'weekly' | 'monthly';
@@ -17,7 +17,7 @@ export interface RangeStats {
     completed: number;
     missed: number;
     unrecorded: number;
-    rateOfRecorded: number | null; // honest rate: completed / (completed + missed)
+    rateOfExpected: number | null;
     dailySeries: Array<{ date: string; completed: number; missed: number }>;
   };
   tasks: {
@@ -32,7 +32,7 @@ export interface RangeStats {
     prayed: number;
     missed: number;
     unrecorded: number;
-    rateOfRecorded: number | null;
+    rateOfExpected: number | null;
     dailySeries: Array<{ date: string; prayed: number; missed: number }>;
   };
   quran: {
@@ -42,8 +42,13 @@ export interface RangeStats {
     daysMeetingGoal: number;
     dailySeries: Array<{ date: string; pages: number }>;
   };
-  financeUsd: CurrencySummary;
-  financeSlsh: CurrencySummary;
+  financeUsd: CurrencyPeriodSummary;
+  financeSlsh: CurrencyPeriodSummary;
+}
+
+function localDayKey(timestamp: string): string {
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? timestamp.slice(0, 10) : toDateKey(date);
 }
 
 /**
@@ -69,12 +74,16 @@ export async function computeRangeStats(
       listPrayerLogsInRange(startDate, endDate),
       listQuranSessionsInRange(startDate, endDate),
       listTasks(),
-      getCurrencySummary('USD', monthKeyOf(endDate)),
-      getCurrencySummary('SLSH', monthKeyOf(endDate)),
+      getCurrencyPeriodSummary('USD', startDate, endDate),
+      getCurrencyPeriodSummary('SLSH', startDate, endDate),
     ]);
 
   // Habits
-  const habitExpected = habits.length * daysCount;
+  const habitExpected = habits.reduce((sum, habit) => {
+    const createdDate = localDayKey(habit.createdAt);
+    const activeDays = dates.filter((date) => date >= createdDate).length;
+    return sum + expectedHabitOccurrences(habit.frequency, activeDays);
+  }, 0);
   const activeIds = new Set(habits.map((h) => h.id));
   const relevantHabitLogs = habitLogs.filter((l) => activeIds.has(l.habitId));
   const hCompleted = relevantHabitLogs.filter((l) => l.status === 'completed').length;
@@ -120,18 +129,24 @@ export async function computeRangeStats(
     (p) => p >= quranDailyGoalPages
   ).length;
 
-  // Tasks (tasks created, due, or completed inside window — or currently overdue)
+  // Count tasks created or completed in the period, plus open tasks due in it.
+  // A task completed before the period is not counted just because its due date falls inside it.
   const windowTasks = tasks.filter((t) => {
-    const createdDay = t.createdAt.slice(0, 10);
+    const createdDay = localDayKey(t.createdAt);
     const inCreated = createdDay >= startDate && createdDay <= endDate;
     const inDue = t.dueDate !== null && t.dueDate >= startDate && t.dueDate <= endDate;
     const inCompleted =
       t.completedAt !== null &&
-      t.completedAt.slice(0, 10) >= startDate &&
-      t.completedAt.slice(0, 10) <= endDate;
-    return inCreated || inDue || inCompleted;
+      localDayKey(t.completedAt) >= startDate &&
+      localDayKey(t.completedAt) <= endDate;
+    return inCreated || inCompleted || (!t.isCompleted && inDue);
   });
-  const tCompleted = windowTasks.filter((t) => t.isCompleted).length;
+  const tCompleted = windowTasks.filter((t) => {
+    if (!t.isCompleted) return false;
+    if (!t.completedAt) return true;
+    const completedDay = localDayKey(t.completedAt);
+    return completedDay >= startDate && completedDay <= endDate;
+  }).length;
   const tPending = windowTasks.filter((t) => !t.isCompleted).length;
   const tOverdue = tasks.filter((t) => !t.isCompleted && t.dueDate !== null && t.dueDate < endDate).length;
 
@@ -146,7 +161,7 @@ export async function computeRangeStats(
       completed: hCompleted,
       missed: hMissed,
       unrecorded: hUnrecorded,
-      rateOfRecorded: percentage(hCompleted, hRecorded),
+      rateOfExpected: percentage(hCompleted, habitExpected),
       dailySeries: dates.map((date) => ({
         date,
         ...(habitByDate.get(date) ?? { completed: 0, missed: 0 }),
@@ -164,7 +179,7 @@ export async function computeRangeStats(
       prayed: pPrayed,
       missed: pMissed,
       unrecorded: pUnrecorded,
-      rateOfRecorded: percentage(pPrayed, pRecorded),
+      rateOfExpected: percentage(pPrayed, prayerExpected),
       dailySeries: dates.map((date) => ({
         date,
         ...(prayerByDate.get(date) ?? { prayed: 0, missed: 0 }),

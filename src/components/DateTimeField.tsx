@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   field: { minHeight: 46, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   value: { ...typography.body },
-  clear: { padding: spacing.xs },
+  clear: { padding: spacing.xs, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, justifyContent: 'center', padding: spacing.lg },
   iosPanel: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.md },
   iosHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
+import { DateTimeField } from '@/components/DateTimeField';
 import { SubScreenHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/theme/ThemeContext';
 import { typography } from '@/theme/tokens';
@@ -29,7 +30,7 @@ export default function NewDecisionScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const handleSave = async () => {
-    const Checks: Array<string | null> = [
+    const Checks: (string | null)[] = [
       requireNonEmpty(title, 'Decision title', 120),
       requireNonEmpty(situation, 'Situation description', 2000),
       requireNonEmpty(options, 'Available options', 2000),
@@ -72,7 +73,7 @@ export default function NewDecisionScreen() {
       />
 
       <Input label="1. Decision title *" value={title} onChangeText={setTitle} placeholder="e.g., Switch laptop vs keep repairing" />
-      <Input label="Date (YYYY-MM-DD)" value={decidedAt} onChangeText={setDecidedAt} />
+      <DateTimeField label="Decision date" mode="date" value={decidedAt} onChange={setDecidedAt} />
       <Input label="2. Description of the situation *" value={situation} onChangeText={setSituation} multiline placeholder="What context led to this decision?" />
       <Input label="3. Available options *" value={options} onChangeText={setOptions} multiline placeholder="List the real options you considered" />
       <Input label="4. Potential consequences *" value={consequences} onChangeText={setConsequences} multiline placeholder="Upsides, risks, trade-offs" />

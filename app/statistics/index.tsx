@@ -11,13 +11,20 @@ import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography } from '@/theme/tokens';
 import { useSettingsStore } from '@/store/settingsStore';
 import { computeRangeStats, RangeStats } from '@/database/repositories/statsRepo';
-import { formatMoney } from '@/utils/currency';
+import { formatMoney, formatSavingsRate } from '@/utils/currency';
 import { formatDayNumber, formatShortWeekday } from '@/utils/dates';
+import { DashboardTools } from '@/components/DashboardTools';
+import { useHabitsStore } from '@/store/habitsStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { useJournalStore } from '@/store/journalStore';
 
 export default function StatisticsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const quranDailyGoalPages = useSettingsStore((s) => s.settings.quranDailyGoalPages);
+  const habits = useHabitsStore((s) => s.habits);
+  const tasks = useTasksStore((s) => s.tasks);
+  const journalEntries = useJournalStore((s) => s.entries);
 
   const [period, setPeriod] = useState<'weekly' | 'monthly'>('weekly');
   const [stats, setStats] = useState<RangeStats | null>(null);
@@ -29,7 +36,8 @@ export default function StatisticsScreen() {
   }, [period, quranDailyGoalPages]);
 
   useEffect(() => {
-    void load();
+    const task = setTimeout(() => void load(), 0);
+    return () => clearTimeout(task);
   }, [load]);
 
   const handleRefresh = async () => {
@@ -77,10 +85,20 @@ export default function StatisticsScreen() {
 
       <Card variant="alt">
         <Text style={[styles.noteText, { color: colors.textSecondary }]}>
-          Completion percentages are calculated strictly from recorded days. Unrecorded activity is
-          always shown separately and never counted as a failure.
+          Completion percentages use scheduled items in this date range. Items you have not logged
+          are shown separately and are never counted as missed.
         </Text>
       </Card>
+
+      <DashboardTools
+        view="calendar"
+        habits={habits}
+        tasks={tasks}
+        journalEntries={journalEntries}
+        openDecisionsCount={0}
+        quickAddOpen={false}
+        onCloseQuickAdd={() => undefined}
+      />
 
       {stats ? (
         <>
@@ -90,24 +108,24 @@ export default function StatisticsScreen() {
               <Text style={[styles.cardTitle, { color: colors.text }]}>Habit Consistency</Text>
               <Badge
                 label={
-                  stats.habits.rateOfRecorded === null
+                  stats.habits.rateOfExpected === null
                     ? 'No logs'
-                    : `${stats.habits.rateOfRecorded}%`
+                    : `${stats.habits.rateOfExpected}% expected`
                 }
-                tone={stats.habits.rateOfRecorded !== null ? 'accent' : 'neutral'}
+                tone={stats.habits.rateOfExpected !== null ? 'accent' : 'neutral'}
               />
             </View>
             <ProgressBar
               progress={
-                stats.habits.rateOfRecorded === null
+                stats.habits.rateOfExpected === null
                   ? null
-                  : stats.habits.rateOfRecorded / 100
+                  : stats.habits.rateOfExpected / 100
               }
               color={colors.accent}
             />
             <Text style={[styles.breakdown, { color: colors.textMuted }]}>
-              {stats.habits.completed} completed · {stats.habits.missed} missed ·{' '}
-              {stats.habits.unrecorded} unrecorded ({stats.habits.activeCount} active habits)
+              {stats.habits.rateOfExpected === null ? 'No scheduled habits' : `${stats.habits.rateOfExpected}% of expected complete`} · {stats.habits.completed} done ·{' '}
+              {stats.habits.missed} missed · {stats.habits.unrecorded} not logged ({stats.habits.activeCount} active habits)
             </Text>
             <MiniBarChart
               data={sampleBars(stats.habits.dailySeries, (d) => d.completed, colors.accent)}
@@ -147,24 +165,24 @@ export default function StatisticsScreen() {
             </View>
           </Card>
 
-          {/* Financial Savings (Strictly separated) */}
+          {/* Financial summary for the selected range, with currencies kept separate */}
           <Card style={styles.sectionCard}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>
-              Monthly Financial Savings
+              Financial Summary for Period
             </Text>
             <View style={styles.finBox}>
               <View style={styles.headRow}>
                 <Text style={[styles.finLabel, { color: colors.textSecondary }]}>USD ($)</Text>
                 <Text style={[styles.finRate, { color: colors.text }]}>
-                  {stats.financeUsd.monthSavingsRate === null
+                  {stats.financeUsd.savingsRate === null
                     ? 'No income logged'
-                    : `${stats.financeUsd.monthSavingsRate}% saved`}
+                    : formatSavingsRate(stats.financeUsd.savingsRate)}
                 </Text>
               </View>
               <Text style={[styles.breakdown, { color: colors.textMuted }]}>
-                In: {formatMoney(stats.financeUsd.monthIncomeMinor, 'USD')} · Out:{' '}
-                {formatMoney(stats.financeUsd.monthExpenseMinor, 'USD')} · Balance:{' '}
-                {formatMoney(stats.financeUsd.balanceMinor, 'USD')}
+                In: {formatMoney(stats.financeUsd.incomeMinor, 'USD')} · Out:{' '}
+                {formatMoney(stats.financeUsd.expenseMinor, 'USD')} · Net:{' '}
+                {formatMoney(stats.financeUsd.netMinor, 'USD')}
               </Text>
               {stats.financeUsd.totalSavingsGoalsMinor > 0 ? (
                 <>
@@ -190,15 +208,15 @@ export default function StatisticsScreen() {
                   Somaliland Shilling (Sl.Sh)
                 </Text>
                 <Text style={[styles.finRate, { color: colors.text }]}>
-                  {stats.financeSlsh.monthSavingsRate === null
+                  {stats.financeSlsh.savingsRate === null
                     ? 'No income logged'
-                    : `${stats.financeSlsh.monthSavingsRate}% saved`}
+                    : formatSavingsRate(stats.financeSlsh.savingsRate)}
                 </Text>
               </View>
               <Text style={[styles.breakdown, { color: colors.textMuted }]}>
-                In: {formatMoney(stats.financeSlsh.monthIncomeMinor, 'SLSH')} · Out:{' '}
-                {formatMoney(stats.financeSlsh.monthExpenseMinor, 'SLSH')} · Balance:{' '}
-                {formatMoney(stats.financeSlsh.balanceMinor, 'SLSH')}
+                In: {formatMoney(stats.financeSlsh.incomeMinor, 'SLSH')} · Out:{' '}
+                {formatMoney(stats.financeSlsh.expenseMinor, 'SLSH')} · Net:{' '}
+                {formatMoney(stats.financeSlsh.netMinor, 'SLSH')}
               </Text>
               {stats.financeSlsh.totalSavingsGoalsMinor > 0 ? (
                 <>
@@ -223,24 +241,24 @@ export default function StatisticsScreen() {
               <Text style={[styles.cardTitle, { color: colors.text }]}>Prayer Tracking</Text>
               <Badge
                 label={
-                  stats.prayers.rateOfRecorded === null
+                  stats.prayers.rateOfExpected === null
                     ? 'No logs'
-                    : `${stats.prayers.rateOfRecorded}% of recorded`
+                    : `${stats.prayers.rateOfExpected}% expected`
                 }
                 tone="success"
               />
             </View>
             <ProgressBar
               progress={
-                stats.prayers.rateOfRecorded === null
+                stats.prayers.rateOfExpected === null
                   ? null
-                  : stats.prayers.rateOfRecorded / 100
+                  : stats.prayers.rateOfExpected / 100
               }
               color={colors.success}
             />
             <Text style={[styles.breakdown, { color: colors.textMuted }]}>
-              {stats.prayers.prayed} prayed · {stats.prayers.missed} missed ·{' '}
-              {stats.prayers.unrecorded} unrecorded
+              {stats.prayers.prayed} of {stats.prayers.expectedSlots} expected prayed · {stats.prayers.missed} missed ·{' '}
+              {stats.prayers.unrecorded} not logged
             </Text>
             <MiniBarChart
               data={sampleBars(stats.prayers.dailySeries, (d) => d.prayed, colors.success)}

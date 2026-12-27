@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
@@ -23,13 +23,16 @@ import {
   formatDisplayDate,
   getMonthDays,
   getRecentDays,
+  toDateKey,
   todayKey,
 } from '@/utils/dates';
 import { percentage, requireNonEmpty } from '@/utils/validation';
+import { expectedHabitOccurrences } from '@/utils/habits';
 
 export default function HabitsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const compact = useWindowDimensions().width < 370;
   const habits = useHabitsStore((s) => s.habits);
   const logs = useHabitsStore((s) => s.logs);
   const addHabit = useHabitsStore((s) => s.addHabit);
@@ -57,6 +60,7 @@ export default function HabitsScreen() {
   const [titleError, setTitleError] = useState<string | null>(null);
 
   const today = todayKey();
+  const currentMonth = currentMonthKey();
 
   const logMap = useMemo(() => {
     const map = new Map<string, HabitLogStatus>();
@@ -78,8 +82,10 @@ export default function HabitsScreen() {
 
   const summary = useMemo(() => {
     const activeIds = new Set(habits.map((h) => h.id));
-    const weekDays = new Set(getRecentDays(7, today));
-    const monthDays = new Set(getMonthDays(currentMonthKey()).filter((d) => d <= today));
+    const weekDateList = getRecentDays(7, today);
+    const weekDays = new Set(weekDateList);
+    const monthDateList = getMonthDays(currentMonth).filter((d) => d <= today);
+    const monthDays = new Set(monthDateList);
 
     let weekDone = 0;
     let weekRecorded = 0;
@@ -98,20 +104,36 @@ export default function HabitsScreen() {
       }
     }
 
-    const weekExpected = habits.length * weekDays.size;
-    const monthExpected = habits.length * monthDays.size;
+    const weekExpected = habits.reduce(
+      (sum, habit) => {
+        const createdDate = toDateKey(new Date(habit.createdAt));
+        const activeDays = weekDateList.filter((day) => day >= createdDate).length;
+        return sum + expectedHabitOccurrences(habit.frequency, activeDays);
+      },
+      0
+    );
+    const monthExpected = habits.reduce(
+      (sum, habit) => {
+        const createdDate = toDateKey(new Date(habit.createdAt));
+        const activeDays = monthDateList.filter((day) => day >= createdDate).length;
+        return sum + expectedHabitOccurrences(habit.frequency, activeDays);
+      },
+      0
+    );
 
     return {
-      weekRate: percentage(weekDone, weekRecorded),
+      weekRate: percentage(weekDone, weekExpected),
       weekDone,
+      weekExpected,
       weekRecorded,
       weekUnrecorded: Math.max(0, weekExpected - weekRecorded),
-      monthRate: percentage(monthDone, monthRecorded),
+      monthRate: percentage(monthDone, monthExpected),
       monthDone,
+      monthExpected,
       monthRecorded,
       monthUnrecorded: Math.max(0, monthExpected - monthRecorded),
     };
-  }, [habits, logs, today]);
+  }, [habits, logs, today, currentMonth]);
 
   const openCreate = () => {
     setEditingHabit(null);
@@ -206,9 +228,16 @@ export default function HabitsScreen() {
           const status = logMap.get(`${habit.id}|${selectedDate}`) ?? null;
           const habitHistory = logsByHabit.get(habit.id) ?? [];
           const { currentStreak, bestStreak } = computeHabitStreaks(habitHistory, today);
-          const doneCount = habitHistory.filter((l) => l.status === 'completed').length;
-          const recCount = habitHistory.length;
-          const rate = percentage(doneCount, recCount);
+          const monthHistory = habitHistory.filter(
+            (log) => log.date.slice(0, 7) === currentMonth && log.date <= today
+          );
+          const doneCount = monthHistory.filter((l) => l.status === 'completed').length;
+          const createdDate = toDateKey(new Date(habit.createdAt));
+          const activeDays = getMonthDays(currentMonth).filter(
+            (day) => day <= today && day >= createdDate
+          ).length;
+          const expectedCount = expectedHabitOccurrences(habit.frequency, activeDays);
+          const rate = percentage(doneCount, expectedCount);
           const expanded = expandedHabitId === habit.id;
 
           return (
@@ -221,7 +250,7 @@ export default function HabitsScreen() {
                   <Text style={[styles.habitTitle, { color: colors.text }]}>{habit.title}</Text>
                   {habit.description ? <Text style={[styles.habitDesc, { color: colors.textMuted }]} numberOfLines={2}>{habit.description}</Text> : null}
                 </View>
-                <Pressable onPress={() => setExpandedHabitId(expanded ? null : habit.id)} hitSlop={10} style={styles.expandButton}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${expanded ? 'Hide' : 'Show'} actions for ${habit.title}`} accessibilityState={{ expanded }} onPress={() => setExpandedHabitId(expanded ? null : habit.id)} hitSlop={10} style={styles.expandButton}>
                   <Ionicons name={expanded ? 'chevron-up' : 'ellipsis-horizontal'} size={19} color={colors.textMuted} />
                 </Pressable>
               </View>
@@ -230,11 +259,14 @@ export default function HabitsScreen() {
                 <Badge label={habit.frequency.toUpperCase()} tone="neutral" />
                 <Badge label={`Streak ${currentStreak}d`} tone={currentStreak > 0 ? 'accent' : 'neutral'} />
                 <Badge label={`Best ${bestStreak}d`} tone="neutral" />
-                <Badge label={rate === null ? 'No logs' : `${rate}% (${doneCount}/${recCount})`} tone={rate !== null && rate >= 75 ? 'success' : 'neutral'} />
+                <Badge label={rate === null ? 'No scheduled days' : `${rate}% · ${doneCount}/${expectedCount}`} tone={rate !== null && rate >= 75 ? 'success' : 'neutral'} />
               </View>
 
-              <View style={styles.statusRow}>
+              <View accessibilityRole="radiogroup" accessibilityLabel={`${habit.title} status for ${formatDisplayDate(selectedDate)}`} style={styles.statusRow}>
                 <Pressable
+                  accessibilityRole="radio"
+                  accessibilityLabel={`Mark ${habit.title} completed for ${formatDisplayDate(selectedDate)}`}
+                  accessibilityState={{ checked: status === 'completed' }}
                   onPress={() => void handleStatusPress(habit.id, 'completed')}
                   style={[styles.statusBtn, {
                     backgroundColor: status === 'completed' ? colors.accentSoft : colors.surfaceAlt,
@@ -245,6 +277,9 @@ export default function HabitsScreen() {
                   <Text style={[styles.statusText, { color: status === 'completed' ? colors.accent : colors.textSecondary }]}>Completed</Text>
                 </Pressable>
                 <Pressable
+                  accessibilityRole="radio"
+                  accessibilityLabel={`Mark ${habit.title} missed for ${formatDisplayDate(selectedDate)}`}
+                  accessibilityState={{ checked: status === 'missed' }}
                   onPress={() => void handleStatusPress(habit.id, 'missed')}
                   style={[styles.statusBtn, {
                     backgroundColor: status === 'missed' ? colors.dangerSoft : colors.surfaceAlt,
@@ -289,6 +324,9 @@ export default function HabitsScreen() {
         </View>
         <View style={styles.headerActions}>
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={showCalendar ? 'Hide habit calendar' : 'Show habit calendar'}
+            accessibilityState={{ selected: showCalendar }}
             onPress={() => setShowCalendar((v) => !v)}
             style={[
               styles.iconBtn,
@@ -309,14 +347,14 @@ export default function HabitsScreen() {
       </View>
 
       {/* Honest Weekly & Monthly Overview */}
-      <View style={styles.statsRow}>
+      <View style={[styles.statsRow, compact && styles.statsStack]}>
         <Card style={styles.statCard}>
           <Text style={[styles.statLabel, { color: colors.textMuted }]}>7-DAY RATE</Text>
           <Text style={[styles.statVal, { color: colors.text }]}>
             {summary.weekRate === null ? '—' : `${summary.weekRate}%`}
           </Text>
           <Text style={[styles.statSub, { color: colors.textMuted }]}>
-            {summary.weekDone}/{summary.weekRecorded} recorded
+            {summary.weekDone} of {summary.weekExpected} expected
           </Text>
           <ProgressBar
             progress={summary.weekRate === null ? null : summary.weekRate / 100}
@@ -330,7 +368,7 @@ export default function HabitsScreen() {
             {summary.monthRate === null ? '—' : `${summary.monthRate}%`}
           </Text>
           <Text style={[styles.statSub, { color: colors.textMuted }]}>
-            {summary.monthUnrecorded} unrecorded
+            {summary.monthDone} of {summary.monthExpected} expected · {summary.monthUnrecorded} not logged
           </Text>
           <ProgressBar
             progress={summary.monthRate === null ? null : summary.monthRate / 100}
@@ -532,6 +570,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
   },
+  statsStack: { flexDirection: 'column' },
   statCard: {
     flex: 1,
     gap: 4,
@@ -582,9 +621,9 @@ const styles = StyleSheet.create({
   groupSection: { gap: spacing.sm },
   groupTitle: { ...typography.h3, marginTop: spacing.xs },
   groupEmpty: { ...typography.caption, paddingHorizontal: spacing.xs, paddingBottom: spacing.xs },
-  expandButton: { padding: 6 },
+  expandButton: { padding: 6, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   habitQuickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, borderTopWidth: 1, paddingTop: spacing.sm },
-  habitAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 },
+  habitAction: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingVertical: 4 },
   habitActionText: { ...typography.caption },
   habitTop: {
     flexDirection: 'row',
@@ -623,6 +662,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   statusBtn: {
+    minHeight: 44,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',

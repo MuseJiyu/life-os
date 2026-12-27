@@ -9,7 +9,7 @@ interface InputProps extends TextInputProps {
   hint?: string;
 }
 
-export function Input({ label, error, hint, style, multiline, ...rest }: InputProps) {
+export function Input({ label, error, hint, style, multiline, accessibilityLabel, accessibilityHint, ...rest }: InputProps) {
   const { colors } = useTheme();
 
   return (
@@ -18,6 +18,8 @@ export function Input({ label, error, hint, style, multiline, ...rest }: InputPr
         <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
       ) : null}
       <TextInput
+        accessibilityLabel={accessibilityLabel ?? label ?? rest.placeholder}
+        accessibilityHint={accessibilityHint ?? error ?? hint}
         placeholderTextColor={colors.textMuted}
         multiline={multiline}
         textAlignVertical={multiline ? 'top' : 'center'}

@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
@@ -22,12 +22,24 @@ import { getDailyMotivationalMessage } from '@/utils/motivation';
 import { formatMoney } from '@/utils/currency';
 import { PRAYER_ORDER } from '@/types';
 import { DashboardTools } from '@/components/DashboardTools';
+import { GettingStartedGuide } from '@/components/GettingStartedGuide';
+import { loadGettingStartedSeen } from '@/database/repositories/settingsRepo';
 
 export default function DashboardScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const compact = useWindowDimensions().width < 370;
   const [refreshing, setRefreshing] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [gettingStartedOpen, setGettingStartedOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void loadGettingStartedSeen().then((seen) => {
+      if (active && !seen) setGettingStartedOpen(true);
+    });
+    return () => { active = false; };
+  }, []);
 
   const settings = useSettingsStore((s) => s.settings);
   const habits = useHabitsStore((s) => s.habits);
@@ -40,7 +52,6 @@ export default function DashboardScreen() {
   const toggleTask = useTasksStore((s) => s.toggleTask);
   const decisions = useDecisionsStore((s) => s.decisions);
   const journalEntries = useJournalStore((s) => s.entries);
-  const logHabit = useHabitsStore((s) => s.logHabit);
 
   const today = todayKey();
   const greeting = getGreeting();
@@ -52,12 +63,13 @@ export default function DashboardScreen() {
   );
 
   const todayHabitsStats = useMemo(() => {
-    const activeIds = new Set(habits.map((h) => h.id));
+    const dailyHabits = habits.filter((habit) => habit.frequency === 'daily');
+    const activeIds = new Set(dailyHabits.map((h) => h.id));
     const logsToday = habitLogs.filter((l) => l.date === today && activeIds.has(l.habitId));
     const completed = logsToday.filter((l) => l.status === 'completed').length;
     const missed = logsToday.filter((l) => l.status === 'missed').length;
     const recorded = completed + missed;
-    return { total: habits.length, completed, missed, recorded };
+    return { total: dailyHabits.length, completed, missed, recorded };
   }, [habits, habitLogs, today]);
 
   const todayPrayerStats = useMemo(() => {
@@ -80,16 +92,15 @@ export default function DashboardScreen() {
     [weeklyQuran, today]
   );
 
-  // Honest daily progress: calculated from recorded habits + recorded prayers + top-3 tasks (if any).
+  // Daily progress is measured against expected items, not only items already recorded.
   const dailyProgress = useMemo(() => {
     const done =
       todayHabitsStats.completed +
       todayPrayerStats.prayed +
       topThreeTasks.filter((t) => t.isCompleted).length;
-    const tracked =
-      todayHabitsStats.recorded + todayPrayerStats.recorded + topThreeTasks.length;
-    if (tracked === 0) return { ratio: null as number | null, done: 0, tracked: 0 };
-    return { ratio: done / tracked, done, tracked };
+    const expected = todayHabitsStats.total + todayPrayerStats.total + topThreeTasks.length;
+    if (expected === 0) return { ratio: null as number | null, done: 0, expected: 0 };
+    return { ratio: done / expected, done, expected };
   }, [todayHabitsStats, todayPrayerStats, topThreeTasks]);
 
   const openDecisionsCount = useMemo(
@@ -176,6 +187,8 @@ export default function DashboardScreen() {
         <View style={styles.headerLeft}>
           <Image
             source={require('../../assets/images/life-os-emblem.png')}
+            accessible
+            accessibilityLabel="LIFE OS emblem"
             style={styles.headerEmblem}
             resizeMode="contain"
           />
@@ -186,6 +199,8 @@ export default function DashboardScreen() {
           </View>
         </View>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open Settings"
           onPress={() => router.push('/settings')}
           style={[
             styles.settingsBtn,
@@ -204,18 +219,18 @@ export default function DashboardScreen() {
             size={104}
             strokeWidth={10}
             progress={dailyProgress.ratio}
-            sublabel={dailyProgress.tracked > 0 ? `${dailyProgress.done}/${dailyProgress.tracked}` : 'No logs'}
+            sublabel={dailyProgress.expected > 0 ? `${dailyProgress.done}/${dailyProgress.expected} expected` : 'No items'}
           />
           <View style={styles.heroInfo}>
             <Text style={[styles.heroTitle, { color: colors.text }]}>Daily Progress</Text>
             <Text style={[styles.heroSubtitle, { color: colors.textMuted }]}>
-              {dailyProgress.tracked === 0
+              {dailyProgress.expected === 0
                 ? 'Start recording today’s habits, prayers, or top 3 tasks.'
-                : `${dailyProgress.done} completed out of ${dailyProgress.tracked} tracked items today.`}
+                : `${dailyProgress.done} of ${dailyProgress.expected} expected items completed today.`}
             </Text>
             <View style={styles.heroBadges}>
               <Badge
-                label={`Habits ${todayHabitsStats.completed}/${todayHabitsStats.total}`}
+                label={`Daily habits ${todayHabitsStats.completed}/${todayHabitsStats.total}`}
                 tone={todayHabitsStats.completed > 0 ? 'accent' : 'neutral'}
               />
               <Badge
@@ -264,7 +279,6 @@ export default function DashboardScreen() {
                 color={task.isCompleted ? colors.success : colors.accent}
               />
               <Text
-                numberOfLines={1}
                 style={[
                   styles.taskTitle,
                   {
@@ -297,16 +311,19 @@ export default function DashboardScreen() {
         openDecisionsCount={openDecisionsCount}
         quickAddOpen={quickAddOpen}
         onCloseQuickAdd={() => setQuickAddOpen(false)}
-        onLogHabit={(habitId) => logHabit(habitId, today, 'completed')}
-        onCompleteTask={(taskId) => toggleTask(taskId, true)}
+      />
+
+      <GettingStartedGuide
+        visible={gettingStartedOpen}
+        onClose={() => setGettingStartedOpen(false)}
       />
 
       {/* Module Overviews */}
-      <View style={styles.twoCol}>
+      <View style={[styles.twoCol, compact && styles.stackCol]}>
         <Card style={styles.colCard} onPress={() => router.push('/habits')}>
           <View style={styles.miniTop}>
             <Ionicons name="flame-outline" size={18} color={colors.accent} />
-            <Text style={[styles.miniLabel, { color: colors.textMuted }]}>Habits</Text>
+            <Text style={[styles.miniLabel, { color: colors.textMuted }]}>Daily Habits</Text>
           </View>
           <Text style={[styles.miniValue, { color: colors.text }]}>
             {todayHabitsStats.completed} / {todayHabitsStats.total}
@@ -350,7 +367,7 @@ export default function DashboardScreen() {
         onAction={() => router.push('/finance')}
       />
       <Card onPress={() => router.push('/finance')}>
-        <View style={styles.finGrid}>
+        <View style={[styles.finGrid, compact && styles.finGridCompact]}>
           <View style={styles.finCol}>
             <Text style={[styles.finTag, { color: colors.textMuted }]}>USD BALANCE</Text>
             <Text style={[styles.finVal, { color: colors.text }]} numberOfLines={1}>
@@ -361,7 +378,7 @@ export default function DashboardScreen() {
               {formatMoney(usdSummary.monthExpenseMinor, 'USD')}
             </Text>
           </View>
-          <View style={[styles.finDivider, { backgroundColor: colors.border }]} />
+          <View style={[compact ? styles.finDividerCompact : styles.finDivider, { backgroundColor: colors.border }]} />
           <View style={styles.finCol}>
             <Text style={[styles.finTag, { color: colors.textMuted }]}>SL.SH BALANCE</Text>
             <Text style={[styles.finVal, { color: colors.text }]} numberOfLines={1}>
@@ -386,10 +403,13 @@ export default function DashboardScreen() {
             <View style={[styles.quickIcon, { backgroundColor: colors.surfaceAlt }]}>
               <Ionicons name={mod.icon} size={20} color={mod.tint} />
             </View>
-            <Text style={[styles.quickTitle, { color: colors.text }]}>{mod.title}</Text>
-            <Text style={[styles.quickSub, { color: colors.textMuted }]} numberOfLines={1}>
-              {mod.subtitle}
-            </Text>
+            <View style={styles.quickCopy}>
+              <Text style={[styles.quickTitle, { color: colors.text }]}>{mod.title}</Text>
+              <Text style={[styles.quickSub, { color: colors.textMuted }]} numberOfLines={2}>
+                {mod.subtitle}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </Card>
         ))}
       </View>
@@ -497,6 +517,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
   },
+  stackCol: { flexDirection: 'column' },
   colCard: {
     flex: 1,
     gap: spacing.xs + 2,
@@ -528,6 +549,8 @@ const styles = StyleSheet.create({
   finDivider: {
     width: 1,
   },
+  finGridCompact: { flexDirection: 'column' },
+  finDividerCompact: { height: 1, width: '100%' },
   finTag: {
     ...typography.micro,
     letterSpacing: 0.8,
@@ -540,22 +563,22 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
+    gap: spacing.sm + 2,
   },
   quickCard: {
-    width: '47.5%',
-    flexGrow: 1,
-    gap: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 76,
+    gap: spacing.md,
   },
   quickIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  quickCopy: { flex: 1, gap: 3 },
   quickTitle: {
     ...typography.h3,
   },

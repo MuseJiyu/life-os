@@ -112,6 +112,7 @@ export default function JournalEditorScreen() {
         subtitle={formatDisplayDate(dateKey)}
         onBack={() => router.back()}
         rightIcon={exists ? 'trash-outline' : undefined}
+        rightAccessibilityLabel="Delete journal entry"
         onRightPress={exists ? confirmDelete : undefined}
       />
 

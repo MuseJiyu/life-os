@@ -49,42 +49,42 @@ export interface DomainAtmosphere {
 
 export const DARK_ATMOSPHERE: Record<DomainMood, DomainAtmosphere> = {
   default: {
-    gradientColors: ['#090D18', '#050914', '#050914'],
+    gradientColors: ['#17263E', '#111B2D', '#111725'],
     accent: '#00BFFF',
     glow: 'rgba(0, 191, 255, 0.14)',
   },
   dashboard: {
-    gradientColors: ['#0B1528', '#070D1B', '#180D16'],
+    gradientColors: ['#1A2D49', '#142139', '#28202B'],
     accent: '#00BFFF',
     glow: 'rgba(0, 191, 255, 0.16)',
   },
   habits: {
-    gradientColors: ['#071630', '#060D1D', '#050914'],
+    gradientColors: ['#112B4B', '#14223A', '#111827'],
     accent: '#00D4FF',
     glow: 'rgba(0, 212, 255, 0.18)',
   },
   finance: {
-    gradientColors: ['#072017', '#06140F', '#050914'],
+    gradientColors: ['#12372B', '#142B26', '#111B28'],
     accent: '#10B981',
     glow: 'rgba(16, 185, 129, 0.18)',
   },
   islamic: {
-    gradientColors: ['#061C1B', '#061215', '#050914'],
+    gradientColors: ['#123632', '#142927', '#111B28'],
     accent: '#2DD4BF',
     glow: 'rgba(45, 212, 191, 0.16)',
   },
   tasks: {
-    gradientColors: ['#0D1429', '#070B18', '#050914'],
+    gradientColors: ['#1B3154', '#172641', '#111827'],
     accent: '#38BDF8',
     glow: 'rgba(56, 189, 248, 0.16)',
   },
   journal: {
-    gradientColors: ['#21130B', '#130D0D', '#060913'],
+    gradientColors: ['#3A291E', '#292125', '#151C2B'],
     accent: '#F59E0B',
     glow: 'rgba(245, 158, 11, 0.18)',
   },
   decisions: {
-    gradientColors: ['#141229', '#0A0D1C', '#050914'],
+    gradientColors: ['#292547', '#1D213B', '#111827'],
     accent: '#818CF8',
     glow: 'rgba(129, 140, 248, 0.16)',
   },
@@ -135,15 +135,15 @@ export const LIGHT_ATMOSPHERE: Record<DomainMood, DomainAtmosphere> = {
 
 export const DARK_PALETTE: ColorPalette = {
   mode: 'dark',
-  background: '#050914',
-  backgroundElevated: '#0B1221',
-  surface: 'rgba(15, 23, 42, 0.78)',
-  surfaceAlt: 'rgba(22, 32, 54, 0.85)',
-  border: 'rgba(148, 163, 184, 0.14)',
-  borderStrong: 'rgba(148, 163, 184, 0.26)',
+  background: '#101827',
+  backgroundElevated: '#19263A',
+  surface: 'rgba(27, 41, 63, 0.94)',
+  surfaceAlt: 'rgba(41, 57, 81, 0.96)',
+  border: 'rgba(170, 190, 220, 0.20)',
+  borderStrong: 'rgba(181, 201, 231, 0.32)',
   text: '#F8FAFC',
   textSecondary: '#B6C2D4',
-  textMuted: '#7A89A3',
+  textMuted: '#A1AEC2',
   accent: '#00BFFF',
   accentSoft: 'rgba(0, 191, 255, 0.15)',
   accentText: '#03131F',
@@ -155,13 +155,13 @@ export const DARK_PALETTE: ColorPalette = {
   dangerSoft: 'rgba(239, 68, 68, 0.15)',
   neutral: '#64748B',
   neutralSoft: 'rgba(100, 116, 139, 0.18)',
-  tabBar: '#070D1B',
-  tabBarGlass: 'rgba(11, 18, 34, 0.94)',
-  glass: 'rgba(15, 23, 42, 0.68)',
-  glassBorder: 'rgba(255, 255, 255, 0.10)',
-  glassHighlight: 'rgba(255, 255, 255, 0.06)',
-  overlay: 'rgba(2, 6, 15, 0.75)',
-  shadow: 'rgba(0, 0, 0, 0.45)',
+  tabBar: '#131E30',
+  tabBarGlass: 'rgba(25, 38, 58, 0.97)',
+  glass: 'rgba(31, 47, 70, 0.92)',
+  glassBorder: 'rgba(205, 220, 245, 0.18)',
+  glassHighlight: 'rgba(255, 255, 255, 0.09)',
+  overlay: 'rgba(7, 12, 22, 0.78)',
+  shadow: 'rgba(0, 0, 0, 0.32)',
 };
 
 export const LIGHT_PALETTE: ColorPalette = {
@@ -206,10 +206,10 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 26,
   pill: 999,
 } as const;
 

@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme } from '@/theme/ThemeContext';
+import { DomainMoodProvider, useTheme } from '@/theme/ThemeContext';
 import { DARK_ATMOSPHERE, DomainMood, LIGHT_ATMOSPHERE, spacing } from '@/theme/tokens';
 
 interface ScreenProps {
@@ -69,19 +69,21 @@ export function Screen({
       end={{ x: 0.9, y: 1 }}
       style={[styles.safe, { backgroundColor: colors.background }]}
     >
-      <SafeAreaView edges={edges} style={styles.flex}>
-        {keyboardAvoiding ? (
-          <KeyboardAvoidingView
-            style={styles.flex}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          >
-            {inner}
-          </KeyboardAvoidingView>
-        ) : (
-          inner
-        )}
-      </SafeAreaView>
-      {floatingAction ? <View pointerEvents="box-none" style={styles.floatingAction}>{floatingAction}</View> : null}
+      <DomainMoodProvider mood={mood}>
+        <SafeAreaView edges={edges} style={styles.flex}>
+          {keyboardAvoiding ? (
+            <KeyboardAvoidingView
+              style={styles.flex}
+              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            >
+              {inner}
+            </KeyboardAvoidingView>
+          ) : (
+            inner
+          )}
+        </SafeAreaView>
+        {floatingAction ? <View pointerEvents="box-none" style={styles.floatingAction}>{floatingAction}</View> : null}
+      </DomainMoodProvider>
     </LinearGradient>
   );
 }
@@ -101,9 +103,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.xxxl + 86,
-    gap: spacing.md,
+    gap: spacing.lg,
   },
   padded: {
     paddingHorizontal: spacing.lg,

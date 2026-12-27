@@ -28,7 +28,12 @@ export function ProgressRing({
   const strokeColor = color ?? colors.accent;
 
   return (
-    <View style={[styles.wrap, { width: size, height: size }]}>
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`${label ?? (progress === null ? 'No progress recorded' : `${Math.round(clamped * 100)} percent complete`)}${sublabel ? `, ${sublabel}` : ''}`}
+      style={[styles.wrap, { width: size, height: size }]}
+    >
       <Svg width={size} height={size}>
         <Circle
           cx={size / 2}

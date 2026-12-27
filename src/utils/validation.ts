@@ -35,6 +35,7 @@ export function validateExchangeRate(value: string): number | { error: string } 
 }
 
 export function percentage(part: number, total: number): number | null {
-  if (total <= 0) return null;
-  return Math.round((part / total) * 100);
+  if (!Number.isFinite(part) || !Number.isFinite(total) || total <= 0) return null;
+  const boundedPart = Math.max(0, Math.min(total, part));
+  return Math.round((boundedPart / total) * 100);
 }

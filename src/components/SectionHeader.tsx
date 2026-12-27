@@ -14,9 +14,9 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
   const { colors } = useTheme();
   return (
     <View style={styles.row}>
-      <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.title, styles.sectionTitle, { color: colors.text }]}>{title}</Text>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} hitSlop={8}>
+        <Pressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onAction} hitSlop={8} style={styles.actionButton}>
           <Text style={[styles.action, { color: colors.accent }]}>{actionLabel}</Text>
         </Pressable>
       ) : null}
@@ -29,6 +29,7 @@ interface SubScreenHeaderProps {
   subtitle?: string;
   onBack: () => void;
   rightIcon?: keyof typeof Ionicons.glyphMap;
+  rightAccessibilityLabel?: string;
   onRightPress?: () => void;
 }
 
@@ -37,12 +38,15 @@ export function SubScreenHeader({
   subtitle,
   onBack,
   rightIcon,
+  rightAccessibilityLabel,
   onRightPress,
 }: SubScreenHeaderProps) {
   const { colors } = useTheme();
   return (
     <View style={styles.subHeader}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
         onPress={onBack}
         hitSlop={10}
         style={[
@@ -53,17 +57,19 @@ export function SubScreenHeader({
         <Ionicons name="chevron-back" size={20} color={colors.text} />
       </Pressable>
       <View style={styles.subTitleWrap}>
-        <Text style={[styles.subTitle, { color: colors.text }]} numberOfLines={1}>
+        <Text style={[styles.subTitle, { color: colors.text }]}>
           {title}
         </Text>
         {subtitle ? (
-          <Text style={[styles.subtitle, { color: colors.textMuted }]} numberOfLines={1}>
+          <Text style={[styles.subtitle, { color: colors.textMuted }]}>
             {subtitle}
           </Text>
         ) : null}
       </View>
       {rightIcon && onRightPress ? (
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={rightAccessibilityLabel ?? 'More screen actions'}
           onPress={onRightPress}
           hitSlop={10}
           style={[
@@ -81,6 +87,7 @@ export function SubScreenHeader({
 }
 
 const styles = StyleSheet.create({
+  actionButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -90,6 +97,7 @@ const styles = StyleSheet.create({
   title: {
     ...typography.h3,
   },
+  sectionTitle: { flexShrink: 1 },
   action: {
     fontSize: 13,
     fontWeight: '600',
@@ -101,9 +109,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   iconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

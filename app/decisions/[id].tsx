@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
+import { DateTimeField } from '@/components/DateTimeField';
 import { Badge } from '@/components/Badge';
 import { EmptyState } from '@/components/EmptyState';
 import { SubScreenHeader } from '@/components/SectionHeader';
@@ -37,6 +38,8 @@ export default function DecisionDetailScreen() {
 
   useEffect(() => {
     if (!decision) return;
+    // The decision record arrives from the SQLite-backed store after the route mounts.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTitle(decision.title);
     setDecidedAt(decision.decidedAt);
     setSituation(decision.situation);
@@ -120,6 +123,7 @@ export default function DecisionDetailScreen() {
         subtitle={decision.decidedAt}
         onBack={() => router.back()}
         rightIcon="trash-outline"
+        rightAccessibilityLabel="Delete decision"
         onRightPress={confirmDelete}
       />
 
@@ -129,7 +133,7 @@ export default function DecisionDetailScreen() {
       />
 
       <Input label="Decision title" value={title} onChangeText={setTitle} />
-      <Input label="Date (YYYY-MM-DD)" value={decidedAt} onChangeText={setDecidedAt} />
+      <DateTimeField label="Decision date" mode="date" value={decidedAt} onChange={setDecidedAt} />
       <Input label="Situation" value={situation} onChangeText={setSituation} multiline />
       <Input label="Available options" value={options} onChangeText={setOptions} multiline />
       <Input label="Potential consequences" value={consequences} onChangeText={setConsequences} multiline />

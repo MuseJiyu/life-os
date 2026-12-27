@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -8,6 +9,8 @@ interface CardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
   variant?: 'default' | 'alt' | 'accent' | 'glass' | 'warm' | 'emerald';
   padded?: boolean;
 }
@@ -18,10 +21,17 @@ export function Card({
   children,
   style,
   onPress,
+  accessibilityLabel,
+  accessibilityHint,
   variant = 'default',
   padded = true,
 }: CardProps) {
   const { colors, isDark } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const pressScale = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pressScale.get() }],
+  }));
 
   const backgroundColor =
     variant === 'alt'
@@ -94,12 +104,19 @@ export function Card({
 
   if (onPress) {
     return (
-      <Pressable
-        onPress={onPress}
-        style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
-      >
-        {content}
-      </Pressable>
+      <Animated.View style={animatedStyle}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityHint={accessibilityHint}
+          onPress={onPress}
+          onPressIn={() => pressScale.set(reduceMotion ? 1 : withSpring(0.985, { damping: 18, stiffness: 240 }))}
+          onPressOut={() => pressScale.set(reduceMotion ? 1 : withSpring(1, { damping: 18, stiffness: 240 }))}
+          style={cardStyle}
+        >
+          {content}
+        </Pressable>
+      </Animated.View>
     );
   }
 
@@ -118,9 +135,5 @@ const styles = StyleSheet.create({
     left: radius.lg,
     right: radius.lg,
     height: 1,
-  },
-  pressed: {
-    opacity: 0.86,
-    transform: [{ scale: 0.99 }],
   },
 });

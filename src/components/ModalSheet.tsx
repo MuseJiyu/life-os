@@ -49,7 +49,7 @@ export function ModalSheet({ visible, title, onClose, children }: ModalSheetProp
             <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
             <View style={[styles.header, { borderBottomColor: colors.border }]}>
               <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-              <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} onPress={onClose} hitSlop={10} style={styles.closeBtn}>
                 <Ionicons name="close" size={22} color={colors.textSecondary} />
               </Pressable>
             </View>

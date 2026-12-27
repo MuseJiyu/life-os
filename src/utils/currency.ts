@@ -47,6 +47,12 @@ export function formatMoney(
   return `${sign}${addThousandsSeparators(String(absMinor))} Sl.Sh`;
 }
 
+export function formatSavingsRate(rate: number | null): string {
+  if (rate === null || !Number.isFinite(rate)) return 'Savings —';
+  if (rate < 0) return `Deficit ${Math.abs(Math.round(rate))}%`;
+  return `Savings ${Math.round(rate)}%`;
+}
+
 export function currencySymbol(currency: CurrencyCode): string {
   return currency === 'USD' ? '$' : 'Sl.Sh';
 }

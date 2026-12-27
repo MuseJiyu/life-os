@@ -3,9 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { BalanceTrendPoint } from '@/database/repositories/financeRepo';
 import { formatMonthLabel } from '@/utils/dates';
+import { formatMoney } from '@/utils/currency';
+import { CurrencyCode } from '@/types';
 import { useTheme } from '@/theme/ThemeContext';
 
-export function BalanceTrendChart({ data, color }: { data: BalanceTrendPoint[]; color: string }) {
+export function BalanceTrendChart({ data, color, currency }: { data: BalanceTrendPoint[]; color: string; currency: CurrencyCode }) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(300);
   const height = 112;
@@ -33,6 +35,11 @@ export function BalanceTrendChart({ data, color }: { data: BalanceTrendPoint[]; 
 
   return (
     <View
+      accessible={data.length > 0}
+      accessibilityRole="image"
+      accessibilityLabel={data.length > 0
+        ? `Balance trend in ${currency}: ${data.map((point) => `${formatMonthLabel(point.monthKey)} ${formatMoney(point.balanceMinor, currency)}`).join(', ')}`
+        : undefined}
       style={styles.wrap}
       onLayout={(event) => {
         const nextWidth = Math.max(100, event.nativeEvent.layout.width);

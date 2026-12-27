@@ -9,7 +9,7 @@ export interface SegmentOption<T extends string> {
 }
 
 interface SegmentedControlProps<T extends string> {
-  options: Array<SegmentOption<T>>;
+  options: SegmentOption<T>[];
   value: T;
   onChange: (value: T) => void;
 }
@@ -23,6 +23,7 @@ export function SegmentedControl<T extends string>({
 
   return (
     <View
+      accessibilityRole="tablist"
       style={[
         styles.container,
         { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
@@ -33,16 +34,19 @@ export function SegmentedControl<T extends string>({
         return (
           <Pressable
             key={opt.value}
+            accessibilityRole="tab"
+            accessibilityLabel={opt.label}
+            accessibilityState={{ selected: active }}
             onPress={() => onChange(opt.value)}
             style={[
               styles.item,
+              options.length > 3 && styles.itemWrapped,
               active && {
                 backgroundColor: colors.accent,
               },
             ]}
           >
             <Text
-              numberOfLines={1}
               style={[
                 styles.label,
                 {
@@ -63,6 +67,7 @@ export function SegmentedControl<T extends string>({
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     borderRadius: radius.md,
     borderWidth: 1,
     padding: 3,
@@ -75,8 +80,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm + 1,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 44,
+  },
+  itemWrapped: {
+    flexGrow: 1,
+    flexBasis: '47%',
   },
   label: {
     fontSize: 13,
+    textAlign: 'center',
   },
 });
